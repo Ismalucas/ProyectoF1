@@ -40,7 +40,28 @@ class F1DataExtractor:
                 
         print(f"    ❌ No se pudo completar la petición.")
         return []
-        
+    
+    def get_drivers_info(self):
+        url = f"{BASE_OPENF1}/drivers?session_key={self.session_key}"
+        res = requests.get(url).json()
+        if isinstance(res, dict):
+            res = [res]
+
+        drivers_data = []
+        for driver in res:
+            drivers_data.append({
+                "driver_number": driver.get('driver_number'),
+                "full_name": driver.get('full_name'),                
+                "headshot_url": driver.get('headshot_url'),
+                "team_colour": driver.get('team_colour'),
+                "name_acronym": driver.get('name_acronym'),
+                "team_name": driver.get('team_name')
+            })
+        df = pd.DataFrame(drivers_data)
+
+        return df.reset_index(drop=True)
+
+
     def get_qualy_laps(self, max_lap_time=76.0):
         url = f"{BASE_OPENF1}/laps?session_key={self.session_key}"
         res = requests.get(url).json()
@@ -150,6 +171,12 @@ class F1DataExtractor:
 
     def export_to_csv(self, output_dir="data"):
         os.makedirs(output_dir, exist_ok=True)
+        print("Obteniendo pilotos...")
+        drivers_df = self.get_drivers_info()
+        drivers_path = os.path.join(output_dir, "monaco_2023_drivers.csv")
+        drivers_df.to_csv(drivers_path, index=False)
+        print(f"Pilotos guardados en: {drivers_path} ({len(drivers_df)})\n")
+
         
         print("Obteniendo resumen de vueltas...")
         laps_df = self.get_qualy_laps(max_lap_time=76.0)

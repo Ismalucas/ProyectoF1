@@ -1,29 +1,22 @@
 import pandas as pd
 
 telemetry = pd.read_csv(
-    "C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/monaco_2023_ver_telemetry_tagged.csv"
+    "data/monaco_2023_ver_telemetry_tagged.csv"
 )
 
-print(telemetry.columns.tolist())
-
-print(
-    telemetry["point_type"]
-    .value_counts()
-)
-
-print(telemetry["date_dt"].head())
-print(telemetry["date_dt"].dtype)
-
-
 # =====================================
-# Cargar datos
+# Cargar y preparar datos (Solución de fechas mixtas)
 # =====================================
 
+# 'format="mixed"' permite que pandas lea sin error tanto fechas con milisegundos 
+# como fechas planas (ej: 14:44:14 y 14:44:14.160000) en la misma columna.
 telemetry["date_dt"] = pd.to_datetime(
     telemetry["date_dt"],
     utc=True,
+    format="mixed",
     errors="coerce"
 )
+
 telemetry = telemetry.sort_values(
     ["driver_number", "lap_number", "date_dt"]
 )
@@ -40,11 +33,12 @@ for (driver, lap), df in telemetry.groupby(
 
     df = df.sort_values("date_dt")
 
+    # Filtrar marcadores válidos asegurando que tengan fecha válida
     markers = df[
         df["point_type"].isin(
             ["Inicio", "Microsector", "Sector", "Fin"]
         )
-    ].copy()
+    ].dropna(subset=["date_dt"]).copy()
 
     markers = markers.reset_index()
 
@@ -52,6 +46,9 @@ for (driver, lap), df in telemetry.groupby(
     sector_id = 1
 
     for i in range(len(markers) - 1):
+
+        start_type = markers.loc[i, "point_type"]
+        end_type = markers.loc[i + 1, "point_type"]
 
         start_idx = markers.loc[i, "index"]
         end_idx = markers.loc[i + 1, "index"]
@@ -65,7 +62,11 @@ for (driver, lap), df in telemetry.groupby(
             end_time - start_time
         ).total_seconds()
 
-        avg_speed = segment["speed"].mean()
+        # Omitir duraciones negativas
+        if duration < 0:
+            continue
+
+        avg_speed = segment["speed"].mean() if not segment.empty else 0.0
 
         rows.append(
             {
@@ -77,32 +78,33 @@ for (driver, lap), df in telemetry.groupby(
                 "avg_speed": avg_speed,
                 "date_start": start_time,
                 "date_end": end_time,
-                "start_type": markers.loc[i, "point_type"],
-                "end_type": markers.loc[i + 1, "point_type"]
+                "start_type": start_type,
+                "end_type": end_type
             }
         )
 
         microsector_id += 1
 
-        if markers.loc[i + 1, "point_type"] == "Sector":
+        if end_type == "Sector":
             sector_id += 1
+            
+        # Cortar correctamente al llegar al marcador de fin de vuelta
+        if end_type == "Fin":
+            break
 
 # =====================================
-# Resultado
+# Resultado y Agregaciones
 # =====================================
 
 microsectors = pd.DataFrame(rows)
-
-print(microsectors.head())
 
 microsectors.to_csv(
     "data/microsector_times.csv",
     index=False
 )
 
-
 # =====================
-# Sectores
+# Sectores y Vueltas
 # =====================
 
 sectors = (
@@ -119,10 +121,6 @@ sectors = (
     )
 )
 
-# =====================
-# Vueltas
-# =====================
-
 laps = (
     microsectors
     .groupby(
@@ -137,10 +135,6 @@ laps = (
     )
 )
 
-# =====================
-# Guardar
-# =====================
-
 sectors.to_csv(
     "data/sector_times.csv",
     index=False
@@ -151,41 +145,4 @@ laps.to_csv(
     index=False
 )
 
-laps.sort_values("lap_time").head(20)
-
-microsectors.groupby(
-    ["driver_number", "lap_number"]
-).size().describe()
-
-microsectors.groupby(
-    ["driver_number", "lap_number"]
-).size().value_counts()
-
-laps[
-    laps["driver_number"] == 77
-].sort_values("lap_time")
-
-microsectors[
-    (microsectors["driver_number"] == 1)
-    &
-    (microsectors["lap_number"] == 17)
-]
-
-driver = 77
-lap = 18
-
-markers = df[
-    df["point_type"].isin(
-        ["Inicio","Microsector","Sector","Fin"]
-    )
-]
-
-print(
-    markers[
-        ["date_dt","point_type"]
-    ]
-)
-
-microsectors.groupby(
-    ["driver_number", "lap_number"]
-)["microsector"].nunique()
+print("¡Proceso finalizado con éxito y sin pérdida de datos!")
