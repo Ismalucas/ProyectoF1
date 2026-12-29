@@ -1,22 +1,502 @@
 ---
-title: "ProyectoF1"
+title: "Análisis estadístico de la clasificación del GP de Mónaco 2023"
+subtitle: "Proyecto F1 — Análisis de Datos en el Deporte"
+author: "Carlos Ruiz Pérez"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    code-fold: true
+    code-summary: "Ver código R"
+    fig-align: center
+execute:
+  warning: false
+  message: false
 ---
-
-1. Introducción
-2. Obtención de datos
-3. Construcción de microsectores
-4. Análisis descriptivo
-5. Vuelta ideal
-6. PCA y clustering
-7. Regresión LASSO
-8. Modelo mixto
-9. Conclusiones
 
 ## Introducción
 
-En la actualidad el análisis de datos se ha convertido en parte fundamental del deporte de elite, aportando grandes volúmenes de información que permiten estudiar el rendimiento de los deportistas desde una perspectiva objetiva y cuantitativa.
-En concreto, en la Formula Uno, es uno de pilares fundamentales. Durante cada sesión se registran todo tipo de datos tanto del rendimiento del piloto como del coche, como velocidad punta, revoluciones por minuto proporción de frenada, ... , y con ello comprender las diferencias de rendimiento entre competidores. 
+En la actualidad el análisis de datos se ha convertido en parte fundamental del deporte de élite, aportando grandes volúmenes de información que permiten estudiar el rendimiento de los deportistas desde una perspectiva objetiva y cuantitativa. En concreto, en la Fórmula 1, es uno de los pilares fundamentales. Durante cada sesión se registran todo tipo de datos tanto del rendimiento del piloto como del coche —como velocidad punta, revoluciones por minuto, proporción de frenada, entre otros—, permitiendo comprender las diferencias de rendimiento entre competidores.
 
 En este contexto, se realiza un estudio sobre el Gran Premio de Mónaco de la temporada 2023, en concreto de la sesión de clasificación. Este circuito es uno de los más singulares del calendario debido a sus características urbanas, dimensiones reducidas para los monoplazas actuales y la dificultad para realizar adelantamientos, lo que hace de la clasificación un factor fundamental para la posición final en carrera.
 
-Para llevar a cabo el análisis se utilizarán datos obtenidos mediante la API OpenF1, una fuente de acceso abierto que proporciona información detallada sobre las sesiones de Fórmula 1. En particular, se estudiarán los tiempos por vuelta y los tiempos parciales asociados a los distintos sectores y micro-sectores del circuito con el fin de identificar patrones de rendimiento y comparar el comportamiento de diferentes pilotos.
+Para llevar a cabo el análisis se utilizan datos obtenidos mediante la API OpenF1, una fuente de acceso abierto que proporciona información detallada sobre las sesiones de Fórmula 1. En particular, se estudian los tiempos por vuelta y los tiempos parciales asociados a los distintos sectores y microsectores del circuito con el fin de identificar patrones de rendimiento y comparar el comportamiento de los diferentes pilotos.
+
+```{r}
+#| label: setup
+#| include: false
+
+library(tidyverse)
+library(ggplot2)
+library(factoextra)
+library(cluster)
+library(corrplot)
+library(glmnet)
+library(lme4)
+library(knitr)
+```
+
+## Obtención de datos
+
+Los datos de partida provienen de la sesión de clasificación del GP de Mónaco 2023 descargados a través de OpenF1 y procesados previamente en cuatro tablas estructuradas: telemetría segmentada en microsectores (microsector_times.csv), tiempos por sector (sector_times.csv), vueltas reconstruidas (lap_times_reconstructed.csv) y el diccionario de pilotos y escuderías (drivers.csv).
+
+```{r}
+#| label: carga-datos
+
+# Cargar datos (se recomienda usar "../data/..." si el .qmd está en una subcarpeta de GitHub)
+micro <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/microsector_times.csv")
+sector <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/sector_times.csv")
+laps <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/lap_times_reconstructed.csv")
+drivers <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/drivers.csv")
+
+# Incorporar nombre y escudería del piloto en todas las tablas
+driver_info <- drivers |>
+  select(driver_number, driver_name, driver_team)
+
+micro <- micro |>
+  left_join(driver_info, by = "driver_number") |>
+  relocate(driver_name, driver_team)
+
+sector <- sector |>
+  left_join(driver_info, by = "driver_number") |>
+  relocate(driver_name, driver_team)
+
+laps <- laps |>
+  left_join(driver_info, by = "driver_number") |>
+  relocate(driver_name, driver_team)
+```
+
+En total se dispone de r nrow(laps) vueltas competitivas completas distribuidas entre r nrow(drivers) pilotos, equivalentes a r nrow(micro) registros válidos de microsector (12 microsectores por vuelta) sin presencia de valores ausentes.
+
+## Construcción de microsectores
+Para poder comparar las distintas zonas del trazado con mayor resolución que los tres sectores oficiales de la FIA, cada vuelta se dividió en doce microsectores consecutivos utilizando los marcadores de telemetría etiquetados (Inicio, Microsector, Sector y Fin).
+
+Durante la primera reconstrucción se detectaron anomalías en determinados registros de telemetría que generaban valores ausentes (NA), transiciones erróneas entre vueltas (como Fin -> Inicio o Microsector -> Fin) y tiempos de vuelta físicamente imposibles (inferiores a 70 segundos). Tras depurar las transiciones y reconstruir el conjunto de microsectores, todas las vueltas quedaron compuestas por exactamente doce segmentos válidos y coherentes con los tiempos oficiales reconstruidos.
+
+## Análisis descriptivo
+### Distribución de tiempos por microsector
+
+```{r}
+#| label: hist-microsectores
+#| fig-cap: "Distribución de tiempos de todos los microsectores registrados."
+
+ggplot(micro, aes(segment_time)) +
+  geom_histogram(bins = 40, fill = "steelblue", color = "white") +
+  theme_minimal() +
+  labs(
+    x = "Tiempo de microsector (s)",
+    y = "Frecuencia",
+    title = "Distribución multimodal de tiempos por microsector"
+  )
+```
+
+La distribución de los tiempos de microsector presenta una estructura multimodal claramente diferenciada. Se identifican varios grupos de duración correspondientes a distintas zonas del circuito (microsectores cortos en torno a 2–3 s, medios de 5–7 s y largos de 10–12 s). Este resultado sugiere que los microsectores poseen características intrínsecas heterogéneas y, por tanto, no deben compararse directamente entre sí mediante sus tiempos absolutos. Debido a esta heterogeneidad, los análisis multivariantes posteriores se realizan sobre variables estandarizadas.
+
+### Tiempo medio y variabilidad por microsector
+
+```{r}
+#| label: resumen-variabilidad
+
+micro_mean <- micro |>
+  group_by(microsector) |>
+  summarise(
+    mean_time = mean(segment_time),
+    sd_time = sd(segment_time),
+    avg_speed = mean(avg_speed),
+    .groups = "drop"
+  ) |>
+  mutate(cv = sd_time / mean_time)
+
+micro_mean |>
+  arrange(desc(cv)) |>
+  kable(
+    digits = 3,
+    col.names = c("Microsector", "Tiempo medio (s)", "Desviación típica (s)", "Velocidad media (km/h)", "CV")
+  )
+```
+
+```{r}
+#| label: graficos-variabilidad
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Tiempo medio por microsector (s)."
+#|   - "Variabilidad relativa (Coeficiente de Variación) por microsector."
+
+ggplot(micro_mean, aes(x = factor(microsector), y = mean_time)) +
+  geom_col(fill = "darkgreen") +
+  theme_minimal() +
+  labs(
+    x = "Microsector",
+    y = "Tiempo medio (s)",
+    title = "Tiempo medio por microsector"
+  )
+
+ggplot(micro_mean, aes(x = factor(microsector), y = cv)) +
+  geom_col(fill = "steelblue") +
+  theme_minimal() +
+  labs(
+    x = "Microsector",
+    y = "Coeficiente de variación",
+    title = "Variabilidad relativa por microsector"
+  )
+```
+
+```{r}
+#| label: velocidad-media
+#| fig-cap: "Velocidad media registrada por microsector."
+
+ggplot(micro_mean, aes(x = factor(microsector), y = avg_speed)) +
+  geom_col(fill = "firebrick") +
+  theme_minimal() +
+  labs(
+    x = "Microsector",
+    y = "Velocidad media (km/h)",
+    title = "Velocidad media por microsector"
+  )
+```
+
+El análisis de la variabilidad relativa revela que los microsectores más largos del circuito (5, 8 y 11) presentan una elevada estabilidad entre vueltas y pilotos, con coeficientes de variación inferiores al 3 %. Por el contrario, los microsectores 4, 9 y 10 muestran los mayores niveles de variabilidad relativa, superando el 6 %. Estos resultados sugieren que las diferencias de rendimiento entre pilotos se concentran principalmente en determinados tramos técnicos del circuito, mientras que las zonas de mayor duración presentan un comportamiento más homogéneo.
+
+### Mapa de calor estandarizado por piloto y microsector
+
+```{r}
+#| label: heatmap-zscore
+#| fig-cap: "Puntuaciones Z del tiempo medio de cada piloto dentro de cada microsector."
+
+heat_data <- micro |>
+  group_by(driver_name, microsector) |>
+  summarise(mean_time = mean(segment_time), .groups = "drop")
+
+heat_data_std <- heat_data |>
+  group_by(microsector) |>
+  mutate(z_score = (mean_time - mean(mean_time)) / sd(mean_time)) |>
+  ungroup()
+
+ggplot(heat_data_std, aes(factor(microsector), driver_name, fill = z_score)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "blue", mid = "white", high = "red", midpoint = 0) +
+  theme_minimal() +
+  labs(
+    x = "Microsector",
+    y = "Piloto",
+    fill = "Z-score",
+    title = "Rendimiento relativo por piloto y microsector (Z-score)"
+  )
+```
+
+Con el objetivo de identificar diferencias relativas entre pilotos, los tiempos medios de cada microsector fueron estandarizados mediante puntuaciones z dentro de cada microsector. De este modo, los valores negativos representan tiempos inferiores a la media del conjunto de pilotos, mientras que los valores positivos indican tiempos superiores a la media.
+
+El mapa de calor resultante revela patrones de rendimiento diferenciados entre pilotos que no eran visibles al analizar los tiempos absolutos. Mientras que un mapa basado en tiempos medios estaría dominado por la estructura propia del circuito, la estandarización permite aislar el efecto del piloto y comparar directamente el comportamiento relativo en cada zona. Se observan diferencias especialmente marcadas en los microsectores 4, 9 y 10, que ya habían sido identificados previamente como los segmentos con mayor variabilidad relativa. Por el contrario, los microsectores 5, 8 y 11 presentan patrones más homogéneos entre pilotos, indicando que estos tramos contribuyen más al tiempo total de vuelta que a la discriminación entre estilos o niveles de rendimiento.
+
+Asimismo, el mapa de calor evidencia la existencia de perfiles de comportamiento diferenciados. Algunos pilotos muestran un rendimiento consistentemente superior a la media en varios microsectores, mientras que otros presentan fortalezas y debilidades localizadas en zonas concretas del circuito. Esta estructura sugiere la presencia de patrones latentes susceptibles de ser estudiados mediante técnicas multivariantes como el Análisis de Componentes Principales (PCA).
+
+### Correlación entre microsectores
+
+```{r}
+#| label: matriz-correlacion
+#| fig-cap: "Matriz de correlaciones de Pearson entre los doce microsectores."
+
+micro_wide <- micro |>
+  select(driver_number, lap_number, microsector, segment_time) |>
+  pivot_wider(names_from = microsector, values_from = segment_time, names_prefix = "MS")
+
+cor_matrix <- cor(micro_wide |> select(-driver_number, -lap_number))
+
+corrplot::corrplot(cor_matrix, method = "color", tl.col = "black")
+```
+
+Con el objetivo de estudiar las relaciones existentes entre los distintos microsectores, se construyó una matriz de correlaciones utilizando los tiempos registrados en cada segmento del circuito. Los resultados muestran que la mayoría de las correlaciones presentan magnitudes reducidas o moderadas, sin observarse bloques claramente definidos de variables altamente correlacionadas. Este comportamiento indica que los distintos microsectores aportan información complementaria sobre el rendimiento de una vuelta y que las diferencias observadas en una zona concreta del circuito no se trasladan necesariamente al resto de segmentos.
+
+No obstante, se identifican algunas asociaciones positivas moderadas entre determinados pares de microsectores, lo que sugiere la existencia de factores comunes relacionados con aspectos técnicos de la conducción o características específicas del trazado. Asimismo, aparecen correlaciones negativas en algunos segmentos consecutivos, lo que podría reflejar compromisos de rendimiento derivados de la trazada o de la gestión de la velocidad entre distintas secciones del circuito. En conjunto, la matriz de correlaciones confirma que los tiempos de microsector contienen información parcialmente redundante pero no completamente dependiente, justificando la aplicación del Análisis de Componentes Principales (PCA).
+
+## Vuelta ideal
+
+A partir de las vueltas reconstruidas se calcularon dos definiciones de vuelta ideal: la vuelta ideal por sectores (suma de los tres mejores sectores de cada piloto) y la vuelta ideal por microsectores (suma de los doce mejores microsectores de cada piloto). A partir de ellas se obtuvieron el potencial oculto sectorial (potential_sector), el potencial oculto microsectorial (potential_micro) y la brecha de consistencia (consistency_gap).
+
+```{r}
+#| label: vuelta-ideal
+
+best_real <- laps |>
+  group_by(driver_number) |>
+  summarise(best_lap = min(lap_time), .groups = "drop")
+
+ideal_micro <- micro |>
+  group_by(driver_number, microsector) |>
+  summarise(best_micro = min(segment_time), .groups = "drop") |>
+  group_by(driver_number) |>
+  summarise(ideal_micro = sum(best_micro), .groups = "drop")
+
+ideal_sector <- sector |>
+  group_by(driver_number, sector) |>
+  summarise(best_sector = min(sector_time), .groups = "drop") |>
+  group_by(driver_number) |>
+  summarise(ideal_sector = sum(best_sector), .groups = "drop")
+
+potential <- best_real |>
+  left_join(ideal_sector, by = "driver_number") |>
+  left_join(ideal_micro, by = "driver_number") |>
+  left_join(driver_info, by = "driver_number") |>
+  mutate(
+    potential_sector = best_lap - ideal_sector,
+    potential_micro = best_lap - ideal_micro,
+    consistency_gap = ideal_sector - ideal_micro
+  ) |>
+  relocate(driver_name, driver_team) |>
+  arrange(best_lap)
+
+potential |>
+  kable(
+    digits = 3,
+    col.names = c("Piloto", "Escudería", "Dorsal", "Mejor vuelta", "Ideal sector", "Ideal micro", "Pot. sector", "Pot. micro", "Brecha consist.")
+  )
+```
+
+```{r}
+#| label: graficos-potencial
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Potencial oculto por sectores (diferencia entre mejor vuelta real y vuelta ideal sectorial)."
+#|   - "Potencial oculto por microsectores (límite teórico máximo)."
+
+ggplot(potential, aes(reorder(driver_name, potential_sector), potential_sector)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  theme_minimal() +
+  labs(x = "", y = "Segundos", title = "Potencial oculto por sectores")
+
+ggplot(potential, aes(reorder(driver_name, potential_micro), potential_micro)) +
+  geom_col(fill = "firebrick") +
+  coord_flip() +
+  theme_minimal() +
+  labs(x = "", y = "Segundos", title = "Potencial oculto por microsectores")
+```
+
+La variable consistency_gap (ideal_sector - ideal_micro) mostró una escasa capacidad discriminante al presentar valores muy similares para la mayoría de la parrilla, por lo que se mantiene documentada pero no se emplea como variable de modelización en las etapas posteriores.
+
+## PCA y clustering
+### Análisis de Componentes Principales (PCA)
+
+```{r}
+#| label: pca-calculo
+
+pca_data <- micro |>
+  select(driver_number, driver_name, driver_team, lap_number, microsector, segment_time) |>
+  pivot_wider(names_from = microsector, values_from = segment_time, names_prefix = "MS")
+
+X <- pca_data |> select(starts_with("MS"))
+pca <- prcomp(X, center = TRUE, scale. = TRUE)
+
+summary(pca)
+round(pca$rotation[, 1:4], 3) |> kable()
+```
+
+```{r}
+#| label: pca-graficos
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Scree plot de varianza explicada por cada componente principal."
+#|   - "Círculo de correlaciones y contribución de los microsectores a PC1 y PC2."
+
+fviz_eig(pca, addlabels = TRUE)
+
+fviz_pca_var(
+  pca,
+  col.var = "contrib",
+  gradient.cols = c("#00AFBB", "#E7B800", "#FC4E07"),
+  repel = TRUE,
+  title = "Contribución de los Microsectores a PC1 y PC2"
+)
+```
+
+Con el objetivo de reducir la dimensionalidad de los doce microsectores y detectar patrones latentes de rendimiento en la sesión de clasificación, se aplicó un Análisis de Componentes Principales (PCA) sobre las variables estandarizadas correspondientes a las 140 vueltas competitivas registradas.
+
+Los resultados muestran que la varianza se distribuye de forma gradual entre las distintas dimensiones, sin observarse una única componente claramente dominante. Las dos primeras componentes principales explican conjuntamente el 33,59 % de la variabilidad total (19,96 % la primera y 13,63 % la segunda), siendo necesario retener seis componentes para superar el 75 % de varianza acumulada (76,29 %). Este patrón confirma que el rendimiento en el trazado de Mónaco no depende de un único factor global, sino de múltiples compromisos técnicos independientes a lo largo de la vuelta.
+
+El análisis de las cargas factoriales permite dotar de interpretación física a las primeras dimensiones. La primera componente está dominada por microsectores rápidos y de tracción continua como MS8 (0,493), MS3 (0,416) y MS1 (0,397), contrapuestos a tramos más lentos y sinuosos como MS9 (-0,249) y MS7 (-0,243). Por su parte, la segunda componente captura un compromiso de reglajes y paso por curva al enfrentar el rendimiento en MS10 (0,507) frente a MS11 (-0,494) y MS2 (-0,384). Asimismo, destaca el comportamiento de MS4, cuya variabilidad se concentra de forma casi ortogonal en la cuarta componente (0,734), confirmando su carácter específico y diferencial respecto al resto del circuito.
+
+En conjunto, el PCA confirma que la estructura de tiempos de microsector responde a combinaciones diferenciadas de eficiencia en tracción, velocidad sostenida y precisión en zonas técnicas, proporcionando una base sintética adecuada para abordar el agrupamiento de perfiles de vuelta.
+
+### Clustering de perfiles de vuelta
+
+```{r}
+#| label: clustering-seleccion
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Método del codo (WSS) sobre PC1-PC6."
+#|   - "Anchura media de silueta sobre PC1-PC6."
+
+scores_pca <- pca$x[, 1:6]
+
+fviz_nbclust(scores_pca, kmeans, method = "wss") +
+  labs(title = "Método del Codo (WSS) sobre PC1-PC6")
+
+fviz_nbclust(scores_pca, kmeans, method = "silhouette") +
+  labs(title = "Anchura media de Silueta sobre PC1-PC6")
+```
+
+```{r}
+#| label: clustering-modelos
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Clústeres K-Means (k = 3) proyectados en el plano PC1-PC2."
+#|   - "Dendrograma jerárquico (Ward.D2)."
+
+set.seed(42)
+km_fit <- kmeans(scores_pca, centers = 3, nstart = 50)
+pca_data$cluster_km <- factor(km_fit$cluster)
+
+fviz_pca_ind(
+  pca,
+  geom.ind = "point",
+  habillage = pca_data$cluster_km,
+  addEllipses = TRUE,
+  palette = "jco",
+  title = "Clústeres K-Means de perfiles de vuelta"
+)
+
+dist_mat <- dist(scores_pca, method = "euclidean")
+hc_fit <- hclust(dist_mat, method = "ward.D2")
+
+fviz_dend(
+  hc_fit,
+  k = 3,
+  cex = 0.5,
+  k_colors = "jco",
+  show_labels = FALSE,
+  main = "Dendrograma Jerárquico (Ward.D2)"
+)
+```
+
+```{r}
+#| label: clustering-perfil
+
+perfil_clusters <- pca_data |>
+  mutate(total_time = rowSums(across(starts_with("MS")))) |>
+  group_by(cluster_km) |>
+  summarise(
+    n_vueltas = n(),
+    tiempo_medio = mean(total_time),
+    across(starts_with("MS"), mean),
+    .groups = "drop"
+  )
+
+perfil_clusters |> kable(digits = 2)
+```
+
+A partir de las puntuaciones factoriales de las seis primeras componentes principales (PC1–PC6), se aplicaron técnicas de aprendizaje no supervisado mediante los algoritmos K-Means y clustering jerárquico con el método de Ward, con el propósito de identificar tipologías o estilos de vuelta diferenciados.
+
+La evaluación de la calidad del agrupamiento mediante el método del codo y el índice de silueta arroja valores de cohesión moderados-bajos (anchura media de silueta en torno a 0,11–0,15 para todo el rango evaluado). Este resultado indica que las vueltas de clasificación no se organizan en grupos discretos estrictamente separados, sino que conforman un continuo de rendimiento en el que existen transiciones graduales entre distintos patrones de ejecución.
+
+No obstante, al segmentar la muestra en tres clústeres, se identifican perfiles claramente diferenciados con elevada concordancia entre K-Means y el método jerárquico. El segundo clúster agrupa las vueltas de menor ritmo competitivo (tiempo medio de 74,2 s), penalizadas principalmente en los tramos largos de la primera componente. Por el contrario, los clústeres primero y tercero presentan exactamente el mismo tiempo medio de vuelta (72,7 s), pero se separan en la segunda dimensión al alcanzar dicho rendimiento por vías distintas: mientras el tercer grupo destaca por un primer microsector notablemente más rápido (4,99 s frente a 5,19 s), el primero compensa esa diferencia en el segundo microsector (5,49 s frente a 5,70 s).
+
+En conclusión, el análisis de clústeres demuestra que un mismo nivel de rendimiento global en clasificación puede alcanzarse mediante estrategias de ejecución y compromisos de trazada alternativos entre microsectores consecutivos, reflejando distintas formas de gestionar el límite del monoplaza en un circuito urbano.
+
+## Regresión LASSO
+
+```{r}
+#| label: lasso-modelo
+#| fig-cap: "Evolución del error cuadrático medio (MSE) por validación cruzada en función de lambda."
+
+df_model <- pca_data |>
+  mutate(lap_time = rowSums(across(starts_with("MS"))))
+
+X_lasso <- scale(as.matrix(df_model |> select(starts_with("MS"))))
+y_lasso <- df_model$lap_time
+
+set.seed(42)
+cv_lasso <- cv.glmnet(
+  x = X_lasso,
+  y = y_lasso,
+  alpha = 1,
+  standardize = FALSE
+)
+
+plot(cv_lasso)
+title("Validación Cruzada LASSO (MSE vs Lambda)", line = 2.5)
+```
+
+```{r}
+#| label: lasso-tabla
+
+coef_1se <- coef(cv_lasso, s = "lambda.1se")
+coef_min <- coef(cv_lasso, s = "lambda.min")
+
+lasso_summary <- data.frame(
+  Variable = rownames(coef_1se),
+  Coef_1se = as.numeric(coef_1se),
+  Coef_min = as.numeric(coef_min)
+) |>
+  filter(Variable != "(Intercept)") |>
+  arrange(desc(abs(Coef_1se)))
+
+lasso_summary |>
+  kable(digits = 4, col.names = c("Microsector", "Coef. lambda.1se", "Coef. lambda.min"))
+```
+
+Con el propósito de evaluar la contribución relativa de cada microsector al tiempo total de vuelta y detectar posibles variables redundantes, se ajustó un modelo de regresión penalizada LASSO mediante validación cruzada de diez pliegues sobre los doce microsectores previamente estandarizados.El gráfico de validación cruzada muestra que el error cuadrático medio (MSE) desciende de forma monotónica a medida que disminuye la penalización $\lambda$, alcanzando su valor mínimo prácticamente nulo cuando se mantienen las doce variables en el modelo (tanto para lambda.min como para lambda.1se). Este comportamiento responde a la naturaleza aditiva exacta del tiempo de vuelta respecto a los doce segmentos que la componen, confirmando que ningún microsector resulta prescindible sin pérdida de capacidad explicativa sobre el crono final.Al analizar la magnitud de los coeficientes estandarizados retenidos, se observa una clara jerarquía en la aportación a la varianza total de la vuelta. Los microsectores de mayor duración y exigencia sostenida encabezan el ranking de importancia, destacando MS11 (0,257), MS8 (0,254), MS5 (0,227) y MS3 (0,226), seguidos por un bloque intermedio formado por MS7 (0,224), MS6 (0,220) y MS1 (0,211). Por el contrario, los tramos más cortos y técnicos como MS4 (0,189), MS10 (0,176), MS12 (0,173), MS2 (0,165) y MS9 (0,163) presentan pesos estandarizados menores debido a su menor dispersión absoluta en segundos.En conjunto, la regresión LASSO complementa los hallazgos del análisis exploratorio al diferenciar dos dimensiones del rendimiento: mientras que los microsectores cortos y variables (MS4, MS9, MS10) actúan como zonas críticas de discriminación relativa entre pilotos, son los microsectores largos (MS11, MS8, MS5) los que concentran el mayor peso estructural sobre la variabilidad total del tiempo por vuelta.
+
+## Modelo mixto
+
+```{r}
+#| label: modelo-mixto
+
+micro_mixed <- micro |>
+  group_by(microsector) |>
+  mutate(z_time = as.numeric(scale(segment_time))) |>
+  ungroup() |>
+  mutate(
+    driver_name = factor(driver_name),
+    microsector = factor(microsector)
+  )
+
+modelo_mixto <- lmer(
+  z_time ~ 1 + (1 | driver_name) + (1 | driver_name:microsector),
+  data = micro_mixed,
+  REML = TRUE
+)
+
+vc <- as.data.frame(VarCorr(modelo_mixto))
+vc$pct_varianza <- round(vc$vcov / sum(vc$vcov) * 100, 2)
+
+vc[, c("grp", "vcov", "sdcor", "pct_varianza")] |>
+  kable(
+    digits = 4,
+    col.names = c("Componente", "Varianza", "Desv. típica", "% Varianza")
+  )
+```
+
+```{r}
+#| label: blups-pilotos
+#| fig-cap: "Efecto aleatorio por piloto (BLUP) en el modelo mixto. Valores negativos indican mayor rapidez relativa respecto a la media."
+
+ranef_pilotos <- ranef(modelo_mixto)$driver_name |>
+  rownames_to_column("driver_name") |>
+  rename(efecto_piloto = `(Intercept)`) |>
+  arrange(efecto_piloto)
+
+ggplot(ranef_pilotos, aes(x = reorder(driver_name, -efecto_piloto), y = efecto_piloto, fill = efecto_piloto < 0)) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  scale_fill_manual(values = c("TRUE" = "steelblue", "FALSE" = "firebrick")) +
+  theme_minimal() +
+  labs(
+    x = "",
+    y = "Efecto piloto (Z-score)",
+    title = "Rendimiento medio ajustado por piloto (BLUPs)"
+  )
+```
+
+Con el objetivo de descomponer la variabilidad del rendimiento y aislar el efecto propio del piloto frente a su especialización en zonas concretas del trazado, se estimó un modelo lineal mixto mediante máxima verosimilitud restringida (REML) sobre los 1.680 registros de microsector estandarizados (Z-score). El modelo incorpora efectos aleatorios cruzados para el piloto y para la interacción entre piloto y microsector.
+
+La descomposición de la varianza revela que la mayor parte de la dispersión observada corresponde al componente residual entre vueltas de un mismo piloto dentro de un mismo microsector (94,77 % de la varianza total), lo cual refleja el peso dominante de la evolución de la pista, el estado de los neumáticos y el tráfico propio de las distintas rondas de clasificación (Q1, Q2 y Q3). No obstante, los efectos estructurales asociados al binomio piloto-monoplaza resultan claramente identificables: la interacción específica entre piloto y microsector explica el 3,04 % de la varianza total (DE = 0,174), superando incluso al efecto principal transversal del piloto a lo largo de todo el circuito, que representa el 2,19 % (DE = 0,148).
+
+Este resultado confirma desde una perspectiva inferencial lo observado en el análisis multivariante: las diferencias competitivas en Mónaco no se deben únicamente a un ritmo homogéneo superior en toda la vuelta, sino en mayor medida a ventajas específicas localizadas en determinados microsectores según las características aerodinámicas y mecánicas de cada monoplaza. Asimismo, la extracción de los efectos aleatorios individuales (BLUPs) permite establecer una clasificación limpia del rendimiento medio ajustado por tramo, liderada por Verstappen (-0,219), Alonso (-0,179) y Leclerc (-0,155), quienes presentan los tiempos estandarizados más competitivos de toda la parrilla, frente a Sargeant (+0,216) y Zhou (+0,148) en el extremo opuesto.
+
+## Conclusiones
+El estudio estadístico de la sesión de clasificación del Gran Premio de Mónaco 2023 permite concluir que el rendimiento por vuelta en un circuito urbano de alta exigencia técnica responde a una estructura multidimensional en la que coexisten dos mecanismos complementarios. Por un lado, los microsectores de mayor duración (MS5, MS8 y MS11) sostienen el grueso del tiempo total y explican la mayor proporción de la varianza global del crono en la regresión LASSO, manteniendo una elevada estabilidad relativa. Por otro lado, los microsectores cortos y técnicos (MS4, MS9 y MS10) concentran la mayor variabilidad relativa y actúan como factores determinantes para diferenciar estilos de conducción y comprometer el límite del monoplaza.
+
+Asimismo, la combinación de técnicas no supervisadas (PCA y clustering) y modelización jerárquica demuestra que un mismo nivel de competitividad puede alcanzarse mediante compromisos distintos entre sectores consecutivos, y que la ventaja específica de cada piloto en tramos concretos del trazado posee mayor peso explicativo que su efecto medio uniforme a lo largo del circuito.

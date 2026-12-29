@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Carlos Ruiz Pérez">
+
+<title>Análisis estadístico de la clasificación del GP de Mónaco 2023</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="ProyectoF1_Quarto_files/libs/clipboard/clipboard.min.js"></script>
+<script src="ProyectoF1_Quarto_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="ProyectoF1_Quarto_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="ProyectoF1_Quarto_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="ProyectoF1_Quarto_files/libs/quarto-html/popper.min.js"></script>
+<script src="ProyectoF1_Quarto_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="ProyectoF1_Quarto_files/libs/quarto-html/anchor.min.js"></script>
+<link href="ProyectoF1_Quarto_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="ProyectoF1_Quarto_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="ProyectoF1_Quarto_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="ProyectoF1_Quarto_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="ProyectoF1_Quarto_files/libs/bootstrap/bootstrap-4f411e114d711e524ac8968afe1debc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Saltar al contenido principal</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Tabla de contenidos</h2>
+   
+  <ul>
+  <li><a href="#introducción" id="toc-introducción" class="nav-link active" data-scroll-target="#introducción"><span class="header-section-number">1</span> Introducción</a></li>
+  <li><a href="#obtención-de-datos" id="toc-obtención-de-datos" class="nav-link" data-scroll-target="#obtención-de-datos"><span class="header-section-number">2</span> Obtención de datos</a></li>
+  <li><a href="#construcción-de-microsectores" id="toc-construcción-de-microsectores" class="nav-link" data-scroll-target="#construcción-de-microsectores"><span class="header-section-number">3</span> Construcción de microsectores</a></li>
+  <li><a href="#análisis-descriptivo" id="toc-análisis-descriptivo" class="nav-link" data-scroll-target="#análisis-descriptivo"><span class="header-section-number">4</span> Análisis descriptivo</a>
+  <ul class="collapse">
+  <li><a href="#distribución-de-tiempos-por-microsector" id="toc-distribución-de-tiempos-por-microsector" class="nav-link" data-scroll-target="#distribución-de-tiempos-por-microsector"><span class="header-section-number">4.1</span> Distribución de tiempos por microsector</a></li>
+  <li><a href="#tiempo-medio-y-variabilidad-por-microsector" id="toc-tiempo-medio-y-variabilidad-por-microsector" class="nav-link" data-scroll-target="#tiempo-medio-y-variabilidad-por-microsector"><span class="header-section-number">4.2</span> Tiempo medio y variabilidad por microsector</a></li>
+  <li><a href="#mapa-de-calor-estandarizado-por-piloto-y-microsector" id="toc-mapa-de-calor-estandarizado-por-piloto-y-microsector" class="nav-link" data-scroll-target="#mapa-de-calor-estandarizado-por-piloto-y-microsector"><span class="header-section-number">4.3</span> Mapa de calor estandarizado por piloto y microsector</a></li>
+  <li><a href="#correlación-entre-microsectores" id="toc-correlación-entre-microsectores" class="nav-link" data-scroll-target="#correlación-entre-microsectores"><span class="header-section-number">4.4</span> Correlación entre microsectores</a></li>
+  </ul></li>
+  <li><a href="#vuelta-ideal" id="toc-vuelta-ideal" class="nav-link" data-scroll-target="#vuelta-ideal"><span class="header-section-number">5</span> Vuelta ideal</a></li>
+  <li><a href="#pca-y-clustering" id="toc-pca-y-clustering" class="nav-link" data-scroll-target="#pca-y-clustering"><span class="header-section-number">6</span> PCA y clustering</a>
+  <ul class="collapse">
+  <li><a href="#análisis-de-componentes-principales-pca" id="toc-análisis-de-componentes-principales-pca" class="nav-link" data-scroll-target="#análisis-de-componentes-principales-pca"><span class="header-section-number">6.1</span> Análisis de Componentes Principales (PCA)</a></li>
+  <li><a href="#clustering-de-perfiles-de-vuelta" id="toc-clustering-de-perfiles-de-vuelta" class="nav-link" data-scroll-target="#clustering-de-perfiles-de-vuelta"><span class="header-section-number">6.2</span> Clustering de perfiles de vuelta</a></li>
+  </ul></li>
+  <li><a href="#regresión-lasso" id="toc-regresión-lasso" class="nav-link" data-scroll-target="#regresión-lasso"><span class="header-section-number">7</span> Regresión LASSO</a></li>
+  <li><a href="#modelo-mixto" id="toc-modelo-mixto" class="nav-link" data-scroll-target="#modelo-mixto"><span class="header-section-number">8</span> Modelo mixto</a></li>
+  <li><a href="#conclusiones" id="toc-conclusiones" class="nav-link" data-scroll-target="#conclusiones"><span class="header-section-number">9</span> Conclusiones</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Análisis estadístico de la clasificación del GP de Mónaco 2023</h1>
+<p class="subtitle lead">Proyecto F1 — Análisis de Datos en el Deporte</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Autor/a</div>
+    <div class="quarto-title-meta-contents">
+             <p>Carlos Ruiz Pérez </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Fecha de publicación</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">27 de diciembre de 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introducción" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="introducción"><span class="header-section-number">1</span> Introducción</h2>
+<p>En la actualidad el análisis de datos se ha convertido en parte fundamental del deporte de élite, aportando grandes volúmenes de información que permiten estudiar el rendimiento de los deportistas desde una perspectiva objetiva y cuantitativa. En concreto, en la Fórmula 1, es uno de los pilares fundamentales. Durante cada sesión se registran todo tipo de datos tanto del rendimiento del piloto como del coche —como velocidad punta, revoluciones por minuto, proporción de frenada, entre otros—, permitiendo comprender las diferencias de rendimiento entre competidores.</p>
+<p>En este contexto, se realiza un estudio sobre el Gran Premio de Mónaco de la temporada 2023, en concreto de la sesión de clasificación. Este circuito es uno de los más singulares del calendario debido a sus características urbanas, dimensiones reducidas para los monoplazas actuales y la dificultad para realizar adelantamientos, lo que hace de la clasificación un factor fundamental para la posición final en carrera.</p>
+<p>Para llevar a cabo el análisis se utilizan datos obtenidos mediante la API OpenF1, una fuente de acceso abierto que proporciona información detallada sobre las sesiones de Fórmula 1. En particular, se estudian los tiempos por vuelta y los tiempos parciales asociados a los distintos sectores y microsectores del circuito con el fin de identificar patrones de rendimiento y comparar el comportamiento de los diferentes pilotos.</p>
+</section>
+<section id="obtención-de-datos" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="obtención-de-datos"><span class="header-section-number">2</span> Obtención de datos</h2>
+<p>Los datos de partida provienen de la sesión de clasificación del GP de Mónaco 2023 descargados a través de OpenF1 y procesados previamente en cuatro tablas estructuradas: telemetría segmentada en microsectores (microsector_times.csv), tiempos por sector (sector_times.csv), vueltas reconstruidas (lap_times_reconstructed.csv) y el diccionario de pilotos y escuderías (drivers.csv).</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Cargar datos (se recomienda usar "../data/..." si el .qmd está en una subcarpeta de GitHub)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>micro <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/microsector_times.csv"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>sector <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/sector_times.csv"</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>laps <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/lap_times_reconstructed.csv"</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>drivers <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/drivers.csv"</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Incorporar nombre y escudería del piloto en todas las tablas</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>driver_info <span class="ot">&lt;-</span> drivers <span class="sc">|&gt;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(driver_number, driver_name, driver_team)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>micro <span class="ot">&lt;-</span> micro <span class="sc">|&gt;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(driver_info, <span class="at">by =</span> <span class="st">"driver_number"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">relocate</span>(driver_name, driver_team)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>sector <span class="ot">&lt;-</span> sector <span class="sc">|&gt;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(driver_info, <span class="at">by =</span> <span class="st">"driver_number"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">relocate</span>(driver_name, driver_team)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>laps <span class="ot">&lt;-</span> laps <span class="sc">|&gt;</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(driver_info, <span class="at">by =</span> <span class="st">"driver_number"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">relocate</span>(driver_name, driver_team)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>En total se dispone de r nrow(laps) vueltas competitivas completas distribuidas entre r nrow(drivers) pilotos, equivalentes a r nrow(micro) registros válidos de microsector (12 microsectores por vuelta) sin presencia de valores ausentes.</p>
+</section>
+<section id="construcción-de-microsectores" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="construcción-de-microsectores"><span class="header-section-number">3</span> Construcción de microsectores</h2>
+<p>Para poder comparar las distintas zonas del trazado con mayor resolución que los tres sectores oficiales de la FIA, cada vuelta se dividió en doce microsectores consecutivos utilizando los marcadores de telemetría etiquetados (Inicio, Microsector, Sector y Fin).</p>
+<p>Durante la primera reconstrucción se detectaron anomalías en determinados registros de telemetría que generaban valores ausentes (NA), transiciones erróneas entre vueltas (como Fin -&gt; Inicio o Microsector -&gt; Fin) y tiempos de vuelta físicamente imposibles (inferiores a 70 segundos). Tras depurar las transiciones y reconstruir el conjunto de microsectores, todas las vueltas quedaron compuestas por exactamente doce segmentos válidos y coherentes con los tiempos oficiales reconstruidos.</p>
+</section>
+<section id="análisis-descriptivo" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="análisis-descriptivo"><span class="header-section-number">4</span> Análisis descriptivo</h2>
+<section id="distribución-de-tiempos-por-microsector" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="distribución-de-tiempos-por-microsector"><span class="header-section-number">4.1</span> Distribución de tiempos por microsector</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(micro, <span class="fu">aes</span>(segment_time)) <span class="sc">+</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">40</span>, <span class="at">fill =</span> <span class="st">"steelblue"</span>, <span class="at">color =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Tiempo de microsector (s)"</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Frecuencia"</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Distribución multimodal de tiempos por microsector"</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/hist-microsectores-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Distribución de tiempos de todos los microsectores registrados.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>La distribución de los tiempos de microsector presenta una estructura multimodal claramente diferenciada. Se identifican varios grupos de duración correspondientes a distintas zonas del circuito (microsectores cortos en torno a 2–3 s, medios de 5–7 s y largos de 10–12 s). Este resultado sugiere que los microsectores poseen características intrínsecas heterogéneas y, por tanto, no deben compararse directamente entre sí mediante sus tiempos absolutos. Debido a esta heterogeneidad, los análisis multivariantes posteriores se realizan sobre variables estandarizadas.</p>
+</section>
+<section id="tiempo-medio-y-variabilidad-por-microsector" class="level3" data-number="4.2">
+<h3 data-number="4.2" class="anchored" data-anchor-id="tiempo-medio-y-variabilidad-por-microsector"><span class="header-section-number">4.2</span> Tiempo medio y variabilidad por microsector</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>micro_mean <span class="ot">&lt;-</span> micro <span class="sc">|&gt;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(microsector) <span class="sc">|&gt;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_time =</span> <span class="fu">mean</span>(segment_time),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">sd_time =</span> <span class="fu">sd</span>(segment_time),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">avg_speed =</span> <span class="fu">mean</span>(avg_speed),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">cv =</span> sd_time <span class="sc">/</span> mean_time)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>micro_mean <span class="sc">|&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(cv)) <span class="sc">|&gt;</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Microsector"</span>, <span class="st">"Tiempo medio (s)"</span>, <span class="st">"Desviación típica (s)"</span>, <span class="st">"Velocidad media (km/h)"</span>, <span class="st">"CV"</span>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 21%">
+<col style="width: 27%">
+<col style="width: 28%">
+<col style="width: 7%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Microsector</th>
+<th style="text-align: right;">Tiempo medio (s)</th>
+<th style="text-align: right;">Desviación típica (s)</th>
+<th style="text-align: right;">Velocidad media (km/h)</th>
+<th style="text-align: right;">CV</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2.437</td>
+<td style="text-align: right;">0.186</td>
+<td style="text-align: right;">188.134</td>
+<td style="text-align: right;">0.076</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">2.643</td>
+<td style="text-align: right;">0.190</td>
+<td style="text-align: right;">140.327</td>
+<td style="text-align: right;">0.072</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">2.753</td>
+<td style="text-align: right;">0.179</td>
+<td style="text-align: right;">226.074</td>
+<td style="text-align: right;">0.065</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">3.934</td>
+<td style="text-align: right;">0.181</td>
+<td style="text-align: right;">232.269</td>
+<td style="text-align: right;">0.046</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">5.407</td>
+<td style="text-align: right;">0.243</td>
+<td style="text-align: right;">264.238</td>
+<td style="text-align: right;">0.045</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">5.134</td>
+<td style="text-align: right;">0.214</td>
+<td style="text-align: right;">182.721</td>
+<td style="text-align: right;">0.042</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">5.940</td>
+<td style="text-align: right;">0.224</td>
+<td style="text-align: right;">178.264</td>
+<td style="text-align: right;">0.038</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6.790</td>
+<td style="text-align: right;">0.227</td>
+<td style="text-align: right;">135.034</td>
+<td style="text-align: right;">0.033</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5.585</td>
+<td style="text-align: right;">0.171</td>
+<td style="text-align: right;">232.718</td>
+<td style="text-align: right;">0.031</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">10.052</td>
+<td style="text-align: right;">0.267</td>
+<td style="text-align: right;">114.336</td>
+<td style="text-align: right;">0.027</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">10.794</td>
+<td style="text-align: right;">0.270</td>
+<td style="text-align: right;">153.678</td>
+<td style="text-align: right;">0.025</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">11.596</td>
+<td style="text-align: right;">0.228</td>
+<td style="text-align: right;">89.371</td>
+<td style="text-align: right;">0.020</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(micro_mean, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(microsector), <span class="at">y =</span> mean_time)) <span class="sc">+</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"darkgreen"</span>) <span class="sc">+</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Microsector"</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Tiempo medio (s)"</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Tiempo medio por microsector"</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(micro_mean, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(microsector), <span class="at">y =</span> cv)) <span class="sc">+</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"steelblue"</span>) <span class="sc">+</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Microsector"</span>,</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Coeficiente de variación"</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Variabilidad relativa por microsector"</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/graficos-variabilidad-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Tiempo medio por microsector (s).</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/graficos-variabilidad-2.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Variabilidad relativa (Coeficiente de Variación) por microsector.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(micro_mean, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">factor</span>(microsector), <span class="at">y =</span> avg_speed)) <span class="sc">+</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"firebrick"</span>) <span class="sc">+</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Microsector"</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Velocidad media (km/h)"</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Velocidad media por microsector"</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/velocidad-media-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Velocidad media registrada por microsector.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>El análisis de la variabilidad relativa revela que los microsectores más largos del circuito (5, 8 y 11) presentan una elevada estabilidad entre vueltas y pilotos, con coeficientes de variación inferiores al 3 %. Por el contrario, los microsectores 4, 9 y 10 muestran los mayores niveles de variabilidad relativa, superando el 6 %. Estos resultados sugieren que las diferencias de rendimiento entre pilotos se concentran principalmente en determinados tramos técnicos del circuito, mientras que las zonas de mayor duración presentan un comportamiento más homogéneo.</p>
+</section>
+<section id="mapa-de-calor-estandarizado-por-piloto-y-microsector" class="level3" data-number="4.3">
+<h3 data-number="4.3" class="anchored" data-anchor-id="mapa-de-calor-estandarizado-por-piloto-y-microsector"><span class="header-section-number">4.3</span> Mapa de calor estandarizado por piloto y microsector</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>heat_data <span class="ot">&lt;-</span> micro <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(driver_name, microsector) <span class="sc">|&gt;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">mean_time =</span> <span class="fu">mean</span>(segment_time), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>heat_data_std <span class="ot">&lt;-</span> heat_data <span class="sc">|&gt;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(microsector) <span class="sc">|&gt;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">z_score =</span> (mean_time <span class="sc">-</span> <span class="fu">mean</span>(mean_time)) <span class="sc">/</span> <span class="fu">sd</span>(mean_time)) <span class="sc">|&gt;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(heat_data_std, <span class="fu">aes</span>(<span class="fu">factor</span>(microsector), driver_name, <span class="at">fill =</span> z_score)) <span class="sc">+</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>() <span class="sc">+</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_gradient2</span>(<span class="at">low =</span> <span class="st">"blue"</span>, <span class="at">mid =</span> <span class="st">"white"</span>, <span class="at">high =</span> <span class="st">"red"</span>, <span class="at">midpoint =</span> <span class="dv">0</span>) <span class="sc">+</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Microsector"</span>,</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Piloto"</span>,</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">fill =</span> <span class="st">"Z-score"</span>,</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Rendimiento relativo por piloto y microsector (Z-score)"</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/heatmap-zscore-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Puntuaciones Z del tiempo medio de cada piloto dentro de cada microsector.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Con el objetivo de identificar diferencias relativas entre pilotos, los tiempos medios de cada microsector fueron estandarizados mediante puntuaciones z dentro de cada microsector. De este modo, los valores negativos representan tiempos inferiores a la media del conjunto de pilotos, mientras que los valores positivos indican tiempos superiores a la media.</p>
+<p>El mapa de calor resultante revela patrones de rendimiento diferenciados entre pilotos que no eran visibles al analizar los tiempos absolutos. Mientras que un mapa basado en tiempos medios estaría dominado por la estructura propia del circuito, la estandarización permite aislar el efecto del piloto y comparar directamente el comportamiento relativo en cada zona. Se observan diferencias especialmente marcadas en los microsectores 4, 9 y 10, que ya habían sido identificados previamente como los segmentos con mayor variabilidad relativa. Por el contrario, los microsectores 5, 8 y 11 presentan patrones más homogéneos entre pilotos, indicando que estos tramos contribuyen más al tiempo total de vuelta que a la discriminación entre estilos o niveles de rendimiento.</p>
+<p>Asimismo, el mapa de calor evidencia la existencia de perfiles de comportamiento diferenciados. Algunos pilotos muestran un rendimiento consistentemente superior a la media en varios microsectores, mientras que otros presentan fortalezas y debilidades localizadas en zonas concretas del circuito. Esta estructura sugiere la presencia de patrones latentes susceptibles de ser estudiados mediante técnicas multivariantes como el Análisis de Componentes Principales (PCA).</p>
+</section>
+<section id="correlación-entre-microsectores" class="level3" data-number="4.4">
+<h3 data-number="4.4" class="anchored" data-anchor-id="correlación-entre-microsectores"><span class="header-section-number">4.4</span> Correlación entre microsectores</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>micro_wide <span class="ot">&lt;-</span> micro <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(driver_number, lap_number, microsector, segment_time) <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> microsector, <span class="at">values_from =</span> segment_time, <span class="at">names_prefix =</span> <span class="st">"MS"</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>cor_matrix <span class="ot">&lt;-</span> <span class="fu">cor</span>(micro_wide <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="sc">-</span>driver_number, <span class="sc">-</span>lap_number))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>corrplot<span class="sc">::</span><span class="fu">corrplot</span>(cor_matrix, <span class="at">method =</span> <span class="st">"color"</span>, <span class="at">tl.col =</span> <span class="st">"black"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/matriz-correlacion-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Matriz de correlaciones de Pearson entre los doce microsectores.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Con el objetivo de estudiar las relaciones existentes entre los distintos microsectores, se construyó una matriz de correlaciones utilizando los tiempos registrados en cada segmento del circuito. Los resultados muestran que la mayoría de las correlaciones presentan magnitudes reducidas o moderadas, sin observarse bloques claramente definidos de variables altamente correlacionadas. Este comportamiento indica que los distintos microsectores aportan información complementaria sobre el rendimiento de una vuelta y que las diferencias observadas en una zona concreta del circuito no se trasladan necesariamente al resto de segmentos.</p>
+<p>No obstante, se identifican algunas asociaciones positivas moderadas entre determinados pares de microsectores, lo que sugiere la existencia de factores comunes relacionados con aspectos técnicos de la conducción o características específicas del trazado. Asimismo, aparecen correlaciones negativas en algunos segmentos consecutivos, lo que podría reflejar compromisos de rendimiento derivados de la trazada o de la gestión de la velocidad entre distintas secciones del circuito. En conjunto, la matriz de correlaciones confirma que los tiempos de microsector contienen información parcialmente redundante pero no completamente dependiente, justificando la aplicación del Análisis de Componentes Principales (PCA).</p>
+</section>
+</section>
+<section id="vuelta-ideal" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="vuelta-ideal"><span class="header-section-number">5</span> Vuelta ideal</h2>
+<p>A partir de las vueltas reconstruidas se calcularon dos definiciones de vuelta ideal: la vuelta ideal por sectores (suma de los tres mejores sectores de cada piloto) y la vuelta ideal por microsectores (suma de los doce mejores microsectores de cada piloto). A partir de ellas se obtuvieron el potencial oculto sectorial (potential_sector), el potencial oculto microsectorial (potential_micro) y la brecha de consistencia (consistency_gap).</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>best_real <span class="ot">&lt;-</span> laps <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(driver_number) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">best_lap =</span> <span class="fu">min</span>(lap_time), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>ideal_micro <span class="ot">&lt;-</span> micro <span class="sc">|&gt;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(driver_number, microsector) <span class="sc">|&gt;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">best_micro =</span> <span class="fu">min</span>(segment_time), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(driver_number) <span class="sc">|&gt;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">ideal_micro =</span> <span class="fu">sum</span>(best_micro), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>ideal_sector <span class="ot">&lt;-</span> sector <span class="sc">|&gt;</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(driver_number, sector) <span class="sc">|&gt;</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">best_sector =</span> <span class="fu">min</span>(sector_time), <span class="at">.groups =</span> <span class="st">"drop"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(driver_number) <span class="sc">|&gt;</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">ideal_sector =</span> <span class="fu">sum</span>(best_sector), <span class="at">.groups =</span> <span class="st">"drop"</span>)</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>potential <span class="ot">&lt;-</span> best_real <span class="sc">|&gt;</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(ideal_sector, <span class="at">by =</span> <span class="st">"driver_number"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(ideal_micro, <span class="at">by =</span> <span class="st">"driver_number"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(driver_info, <span class="at">by =</span> <span class="st">"driver_number"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">potential_sector =</span> best_lap <span class="sc">-</span> ideal_sector,</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">potential_micro =</span> best_lap <span class="sc">-</span> ideal_micro,</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">consistency_gap =</span> ideal_sector <span class="sc">-</span> ideal_micro</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">relocate</span>(driver_name, driver_team) <span class="sc">|&gt;</span></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(best_lap)</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>potential <span class="sc">|&gt;</span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Piloto"</span>, <span class="st">"Escudería"</span>, <span class="st">"Dorsal"</span>, <span class="st">"Mejor vuelta"</span>, <span class="st">"Ideal sector"</span>, <span class="st">"Ideal micro"</span>, <span class="st">"Pot. sector"</span>, <span class="st">"Pot. micro"</span>, <span class="st">"Brecha consist."</span>)</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 9%">
+<col style="width: 6%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 10%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Piloto</th>
+<th style="text-align: left;">Escudería</th>
+<th style="text-align: right;">Dorsal</th>
+<th style="text-align: right;">Mejor vuelta</th>
+<th style="text-align: right;">Ideal sector</th>
+<th style="text-align: right;">Ideal micro</th>
+<th style="text-align: right;">Pot. sector</th>
+<th style="text-align: right;">Pot. micro</th>
+<th style="text-align: right;">Brecha consist.</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">VER</td>
+<td style="text-align: left;">R Bull</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">71.361</td>
+<td style="text-align: right;">71.001</td>
+<td style="text-align: right;">68.804</td>
+<td style="text-align: right;">0.360</td>
+<td style="text-align: right;">2.557</td>
+<td style="text-align: right;">2.197</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">ALO</td>
+<td style="text-align: left;">A Martin</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">71.401</td>
+<td style="text-align: right;">70.921</td>
+<td style="text-align: right;">68.760</td>
+<td style="text-align: right;">0.480</td>
+<td style="text-align: right;">2.641</td>
+<td style="text-align: right;">2.161</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">LEC</td>
+<td style="text-align: left;">Ferrari</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">71.480</td>
+<td style="text-align: right;">71.041</td>
+<td style="text-align: right;">69.559</td>
+<td style="text-align: right;">0.439</td>
+<td style="text-align: right;">1.921</td>
+<td style="text-align: right;">1.482</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">OCO</td>
+<td style="text-align: left;">Alpine</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">71.480</td>
+<td style="text-align: right;">71.162</td>
+<td style="text-align: right;">68.921</td>
+<td style="text-align: right;">0.318</td>
+<td style="text-align: right;">2.559</td>
+<td style="text-align: right;">2.241</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">SAI</td>
+<td style="text-align: left;">Ferrari</td>
+<td style="text-align: right;">55</td>
+<td style="text-align: right;">71.521</td>
+<td style="text-align: right;">71.321</td>
+<td style="text-align: right;">68.923</td>
+<td style="text-align: right;">0.200</td>
+<td style="text-align: right;">2.598</td>
+<td style="text-align: right;">2.398</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">HAM</td>
+<td style="text-align: left;">Mercedes</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">71.840</td>
+<td style="text-align: right;">71.600</td>
+<td style="text-align: right;">69.317</td>
+<td style="text-align: right;">0.240</td>
+<td style="text-align: right;">2.523</td>
+<td style="text-align: right;">2.283</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">GAS</td>
+<td style="text-align: left;">Alpine</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">71.840</td>
+<td style="text-align: right;">71.679</td>
+<td style="text-align: right;">70.001</td>
+<td style="text-align: right;">0.161</td>
+<td style="text-align: right;">1.839</td>
+<td style="text-align: right;">1.678</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RUS</td>
+<td style="text-align: left;">Mercedes</td>
+<td style="text-align: right;">63</td>
+<td style="text-align: right;">71.921</td>
+<td style="text-align: right;">71.482</td>
+<td style="text-align: right;">68.522</td>
+<td style="text-align: right;">0.439</td>
+<td style="text-align: right;">3.399</td>
+<td style="text-align: right;">2.960</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">TSU</td>
+<td style="text-align: left;">A Tauri</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">72.081</td>
+<td style="text-align: right;">71.761</td>
+<td style="text-align: right;">69.796</td>
+<td style="text-align: right;">0.320</td>
+<td style="text-align: right;">2.285</td>
+<td style="text-align: right;">1.965</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NOR</td>
+<td style="text-align: left;">McLaren</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">72.280</td>
+<td style="text-align: right;">71.880</td>
+<td style="text-align: right;">69.720</td>
+<td style="text-align: right;">0.400</td>
+<td style="text-align: right;">2.560</td>
+<td style="text-align: right;">2.160</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PIA</td>
+<td style="text-align: left;">McLaren</td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;">72.320</td>
+<td style="text-align: right;">71.598</td>
+<td style="text-align: right;">69.677</td>
+<td style="text-align: right;">0.722</td>
+<td style="text-align: right;">2.643</td>
+<td style="text-align: right;">1.921</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">DEV</td>
+<td style="text-align: left;">A Tauri</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">72.480</td>
+<td style="text-align: right;">72.121</td>
+<td style="text-align: right;">70.599</td>
+<td style="text-align: right;">0.359</td>
+<td style="text-align: right;">1.881</td>
+<td style="text-align: right;">1.522</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ALB</td>
+<td style="text-align: left;">Williams</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">72.480</td>
+<td style="text-align: right;">71.760</td>
+<td style="text-align: right;">69.561</td>
+<td style="text-align: right;">0.720</td>
+<td style="text-align: right;">2.919</td>
+<td style="text-align: right;">2.199</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">STR</td>
+<td style="text-align: left;">A Martin</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">72.560</td>
+<td style="text-align: right;">72.081</td>
+<td style="text-align: right;">69.678</td>
+<td style="text-align: right;">0.479</td>
+<td style="text-align: right;">2.882</td>
+<td style="text-align: right;">2.403</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">BOT</td>
+<td style="text-align: left;">A Romeo</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">72.600</td>
+<td style="text-align: right;">72.160</td>
+<td style="text-align: right;">70.393</td>
+<td style="text-align: right;">0.440</td>
+<td style="text-align: right;">2.207</td>
+<td style="text-align: right;">1.767</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SAR</td>
+<td style="text-align: left;">Williams</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">73.001</td>
+<td style="text-align: right;">72.962</td>
+<td style="text-align: right;">71.680</td>
+<td style="text-align: right;">0.039</td>
+<td style="text-align: right;">1.321</td>
+<td style="text-align: right;">1.282</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">HUL</td>
+<td style="text-align: left;">Haas</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">73.280</td>
+<td style="text-align: right;">73.001</td>
+<td style="text-align: right;">72.841</td>
+<td style="text-align: right;">0.279</td>
+<td style="text-align: right;">0.439</td>
+<td style="text-align: right;">0.160</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MAG</td>
+<td style="text-align: left;">Haas</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">73.400</td>
+<td style="text-align: right;">73.241</td>
+<td style="text-align: right;">71.721</td>
+<td style="text-align: right;">0.159</td>
+<td style="text-align: right;">1.679</td>
+<td style="text-align: right;">1.520</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ZHO</td>
+<td style="text-align: left;">A Romeo</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">73.400</td>
+<td style="text-align: right;">72.841</td>
+<td style="text-align: right;">71.240</td>
+<td style="text-align: right;">0.559</td>
+<td style="text-align: right;">2.160</td>
+<td style="text-align: right;">1.601</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PER</td>
+<td style="text-align: left;">R Bull</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">73.880</td>
+<td style="text-align: right;">73.880</td>
+<td style="text-align: right;">73.880</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(potential, <span class="fu">aes</span>(<span class="fu">reorder</span>(driver_name, potential_sector), potential_sector)) <span class="sc">+</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"steelblue"</span>) <span class="sc">+</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"Segundos"</span>, <span class="at">title =</span> <span class="st">"Potencial oculto por sectores"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(potential, <span class="fu">aes</span>(<span class="fu">reorder</span>(driver_name, potential_micro), potential_micro)) <span class="sc">+</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">fill =</span> <span class="st">"firebrick"</span>) <span class="sc">+</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">""</span>, <span class="at">y =</span> <span class="st">"Segundos"</span>, <span class="at">title =</span> <span class="st">"Potencial oculto por microsectores"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/graficos-potencial-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Potencial oculto por sectores (diferencia entre mejor vuelta real y vuelta ideal sectorial).</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/graficos-potencial-2.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Potencial oculto por microsectores (límite teórico máximo).</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p>La variable consistency_gap (ideal_sector - ideal_micro) mostró una escasa capacidad discriminante al presentar valores muy similares para la mayoría de la parrilla, por lo que se mantiene documentada pero no se emplea como variable de modelización en las etapas posteriores.</p>
+</section>
+<section id="pca-y-clustering" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="pca-y-clustering"><span class="header-section-number">6</span> PCA y clustering</h2>
+<section id="análisis-de-componentes-principales-pca" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="análisis-de-componentes-principales-pca"><span class="header-section-number">6.1</span> Análisis de Componentes Principales (PCA)</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>pca_data <span class="ot">&lt;-</span> micro <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(driver_number, driver_name, driver_team, lap_number, microsector, segment_time) <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> microsector, <span class="at">values_from =</span> segment_time, <span class="at">names_prefix =</span> <span class="st">"MS"</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> pca_data <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">starts_with</span>(<span class="st">"MS"</span>))</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>pca <span class="ot">&lt;-</span> <span class="fu">prcomp</span>(X, <span class="at">center =</span> <span class="cn">TRUE</span>, <span class="at">scale. =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(pca)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Importance of components:
+                          PC1    PC2    PC3    PC4     PC5     PC6    PC7
+Standard deviation     1.5477 1.2790 1.2541 1.1319 1.08084 1.04946 0.8919
+Proportion of Variance 0.1996 0.1363 0.1311 0.1068 0.09735 0.09178 0.0663
+Cumulative Proportion  0.1996 0.3359 0.4670 0.5737 0.67110 0.76288 0.8292
+                           PC8     PC9    PC10    PC11    PC12
+Standard deviation     0.84364 0.74097 0.66435 0.42518 0.40859
+Proportion of Variance 0.05931 0.04575 0.03678 0.01506 0.01391
+Cumulative Proportion  0.88849 0.93424 0.97102 0.98609 1.00000</code></pre>
+</div>
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(pca<span class="sc">$</span>rotation[, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>], <span class="dv">3</span>) <span class="sc">|&gt;</span> <span class="fu">kable</span>()</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">PC1</th>
+<th style="text-align: right;">PC2</th>
+<th style="text-align: right;">PC3</th>
+<th style="text-align: right;">PC4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">MS1</td>
+<td style="text-align: right;">0.397</td>
+<td style="text-align: right;">0.280</td>
+<td style="text-align: right;">0.255</td>
+<td style="text-align: right;">0.260</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS2</td>
+<td style="text-align: right;">-0.226</td>
+<td style="text-align: right;">-0.384</td>
+<td style="text-align: right;">-0.135</td>
+<td style="text-align: right;">0.159</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS3</td>
+<td style="text-align: right;">0.416</td>
+<td style="text-align: right;">0.029</td>
+<td style="text-align: right;">0.256</td>
+<td style="text-align: right;">-0.179</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS4</td>
+<td style="text-align: right;">0.022</td>
+<td style="text-align: right;">-0.121</td>
+<td style="text-align: right;">0.096</td>
+<td style="text-align: right;">0.734</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS5</td>
+<td style="text-align: right;">0.275</td>
+<td style="text-align: right;">-0.016</td>
+<td style="text-align: right;">0.340</td>
+<td style="text-align: right;">-0.229</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS6</td>
+<td style="text-align: right;">0.288</td>
+<td style="text-align: right;">-0.256</td>
+<td style="text-align: right;">-0.283</td>
+<td style="text-align: right;">0.304</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS7</td>
+<td style="text-align: right;">-0.243</td>
+<td style="text-align: right;">0.275</td>
+<td style="text-align: right;">0.486</td>
+<td style="text-align: right;">0.101</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS8</td>
+<td style="text-align: right;">0.493</td>
+<td style="text-align: right;">-0.198</td>
+<td style="text-align: right;">-0.184</td>
+<td style="text-align: right;">-0.044</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS9</td>
+<td style="text-align: right;">-0.249</td>
+<td style="text-align: right;">-0.275</td>
+<td style="text-align: right;">0.324</td>
+<td style="text-align: right;">0.197</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS10</td>
+<td style="text-align: right;">0.177</td>
+<td style="text-align: right;">0.507</td>
+<td style="text-align: right;">-0.197</td>
+<td style="text-align: right;">0.355</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS11</td>
+<td style="text-align: right;">0.245</td>
+<td style="text-align: right;">-0.494</td>
+<td style="text-align: right;">0.361</td>
+<td style="text-align: right;">0.019</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS12</td>
+<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">-0.035</td>
+<td style="text-align: right;">-0.320</td>
+<td style="text-align: right;">-0.113</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_eig</span>(pca, <span class="at">addlabels =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_pca_var</span>(</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  pca,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.var =</span> <span class="st">"contrib"</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">gradient.cols =</span> <span class="fu">c</span>(<span class="st">"#00AFBB"</span>, <span class="st">"#E7B800"</span>, <span class="st">"#FC4E07"</span>),</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">repel =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">"Contribución de los Microsectores a PC1 y PC2"</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/pca-graficos-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Scree plot de varianza explicada por cada componente principal.</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/pca-graficos-2.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Círculo de correlaciones y contribución de los microsectores a PC1 y PC2.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p>Con el objetivo de reducir la dimensionalidad de los doce microsectores y detectar patrones latentes de rendimiento en la sesión de clasificación, se aplicó un Análisis de Componentes Principales (PCA) sobre las variables estandarizadas correspondientes a las 140 vueltas competitivas registradas.</p>
+<p>Los resultados muestran que la varianza se distribuye de forma gradual entre las distintas dimensiones, sin observarse una única componente claramente dominante. Las dos primeras componentes principales explican conjuntamente el 33,59 % de la variabilidad total (19,96 % la primera y 13,63 % la segunda), siendo necesario retener seis componentes para superar el 75 % de varianza acumulada (76,29 %). Este patrón confirma que el rendimiento en el trazado de Mónaco no depende de un único factor global, sino de múltiples compromisos técnicos independientes a lo largo de la vuelta.</p>
+<p>El análisis de las cargas factoriales permite dotar de interpretación física a las primeras dimensiones. La primera componente está dominada por microsectores rápidos y de tracción continua como MS8 (0,493), MS3 (0,416) y MS1 (0,397), contrapuestos a tramos más lentos y sinuosos como MS9 (-0,249) y MS7 (-0,243). Por su parte, la segunda componente captura un compromiso de reglajes y paso por curva al enfrentar el rendimiento en MS10 (0,507) frente a MS11 (-0,494) y MS2 (-0,384). Asimismo, destaca el comportamiento de MS4, cuya variabilidad se concentra de forma casi ortogonal en la cuarta componente (0,734), confirmando su carácter específico y diferencial respecto al resto del circuito.</p>
+<p>En conjunto, el PCA confirma que la estructura de tiempos de microsector responde a combinaciones diferenciadas de eficiencia en tracción, velocidad sostenida y precisión en zonas técnicas, proporcionando una base sintética adecuada para abordar el agrupamiento de perfiles de vuelta.</p>
+</section>
+<section id="clustering-de-perfiles-de-vuelta" class="level3" data-number="6.2">
+<h3 data-number="6.2" class="anchored" data-anchor-id="clustering-de-perfiles-de-vuelta"><span class="header-section-number">6.2</span> Clustering de perfiles de vuelta</h3>
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>scores_pca <span class="ot">&lt;-</span> pca<span class="sc">$</span>x[, <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>]</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_nbclust</span>(scores_pca, kmeans, <span class="at">method =</span> <span class="st">"wss"</span>) <span class="sc">+</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Método del Codo (WSS) sobre PC1-PC6"</span>)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_nbclust</span>(scores_pca, kmeans, <span class="at">method =</span> <span class="st">"silhouette"</span>) <span class="sc">+</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Anchura media de Silueta sobre PC1-PC6"</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/clustering-seleccion-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Método del codo (WSS) sobre PC1-PC6.</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/clustering-seleccion-2.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Anchura media de silueta sobre PC1-PC6.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>km_fit <span class="ot">&lt;-</span> <span class="fu">kmeans</span>(scores_pca, <span class="at">centers =</span> <span class="dv">3</span>, <span class="at">nstart =</span> <span class="dv">50</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>pca_data<span class="sc">$</span>cluster_km <span class="ot">&lt;-</span> <span class="fu">factor</span>(km_fit<span class="sc">$</span>cluster)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_pca_ind</span>(</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  pca,</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">geom.ind =</span> <span class="st">"point"</span>,</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">habillage =</span> pca_data<span class="sc">$</span>cluster_km,</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">addEllipses =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">palette =</span> <span class="st">"jco"</span>,</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">title =</span> <span class="st">"Clústeres K-Means de perfiles de vuelta"</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>dist_mat <span class="ot">&lt;-</span> <span class="fu">dist</span>(scores_pca, <span class="at">method =</span> <span class="st">"euclidean"</span>)</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>hc_fit <span class="ot">&lt;-</span> <span class="fu">hclust</span>(dist_mat, <span class="at">method =</span> <span class="st">"ward.D2"</span>)</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="fu">fviz_dend</span>(</span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>  hc_fit,</span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>,</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">cex =</span> <span class="fl">0.5</span>,</span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">k_colors =</span> <span class="st">"jco"</span>,</span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">show_labels =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">"Dendrograma Jerárquico (Ward.D2)"</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell quarto-layout-panel" data-layout-ncol="2">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/clustering-modelos-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Clústeres K-Means (k = 3) proyectados en el plano PC1-PC2.</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/clustering-modelos-2.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Dendrograma jerárquico (Ward.D2).</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>perfil_clusters <span class="ot">&lt;-</span> pca_data <span class="sc">|&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">total_time =</span> <span class="fu">rowSums</span>(<span class="fu">across</span>(<span class="fu">starts_with</span>(<span class="st">"MS"</span>)))) <span class="sc">|&gt;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(cluster_km) <span class="sc">|&gt;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_vueltas =</span> <span class="fu">n</span>(),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">tiempo_medio =</span> <span class="fu">mean</span>(total_time),</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">across</span>(<span class="fu">starts_with</span>(<span class="st">"MS"</span>), mean),</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>perfil_clusters <span class="sc">|&gt;</span> <span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 10%">
+<col style="width: 13%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 6%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 6%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 6%">
+<col style="width: 5%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">cluster_km</th>
+<th style="text-align: right;">n_vueltas</th>
+<th style="text-align: right;">tiempo_medio</th>
+<th style="text-align: right;">MS1</th>
+<th style="text-align: right;">MS2</th>
+<th style="text-align: right;">MS3</th>
+<th style="text-align: right;">MS4</th>
+<th style="text-align: right;">MS5</th>
+<th style="text-align: right;">MS6</th>
+<th style="text-align: right;">MS7</th>
+<th style="text-align: right;">MS8</th>
+<th style="text-align: right;">MS9</th>
+<th style="text-align: right;">MS10</th>
+<th style="text-align: right;">MS11</th>
+<th style="text-align: right;">MS12</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">72.73</td>
+<td style="text-align: right;">5.19</td>
+<td style="text-align: right;">5.49</td>
+<td style="text-align: right;">5.99</td>
+<td style="text-align: right;">2.34</td>
+<td style="text-align: right;">11.57</td>
+<td style="text-align: right;">6.74</td>
+<td style="text-align: right;">5.47</td>
+<td style="text-align: right;">10.70</td>
+<td style="text-align: right;">2.69</td>
+<td style="text-align: right;">2.72</td>
+<td style="text-align: right;">9.90</td>
+<td style="text-align: right;">3.93</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">74.18</td>
+<td style="text-align: right;">5.30</td>
+<td style="text-align: right;">5.54</td>
+<td style="text-align: right;">6.11</td>
+<td style="text-align: right;">2.53</td>
+<td style="text-align: right;">11.78</td>
+<td style="text-align: right;">6.88</td>
+<td style="text-align: right;">5.37</td>
+<td style="text-align: right;">11.06</td>
+<td style="text-align: right;">2.72</td>
+<td style="text-align: right;">2.66</td>
+<td style="text-align: right;">10.29</td>
+<td style="text-align: right;">3.93</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3</td>
+<td style="text-align: right;">56</td>
+<td style="text-align: right;">72.69</td>
+<td style="text-align: right;">4.99</td>
+<td style="text-align: right;">5.70</td>
+<td style="text-align: right;">5.80</td>
+<td style="text-align: right;">2.47</td>
+<td style="text-align: right;">11.51</td>
+<td style="text-align: right;">6.78</td>
+<td style="text-align: right;">5.38</td>
+<td style="text-align: right;">10.71</td>
+<td style="text-align: right;">2.83</td>
+<td style="text-align: right;">2.56</td>
+<td style="text-align: right;">10.04</td>
+<td style="text-align: right;">3.94</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>A partir de las puntuaciones factoriales de las seis primeras componentes principales (PC1–PC6), se aplicaron técnicas de aprendizaje no supervisado mediante los algoritmos K-Means y clustering jerárquico con el método de Ward, con el propósito de identificar tipologías o estilos de vuelta diferenciados.</p>
+<p>La evaluación de la calidad del agrupamiento mediante el método del codo y el índice de silueta arroja valores de cohesión moderados-bajos (anchura media de silueta en torno a 0,11–0,15 para todo el rango evaluado). Este resultado indica que las vueltas de clasificación no se organizan en grupos discretos estrictamente separados, sino que conforman un continuo de rendimiento en el que existen transiciones graduales entre distintos patrones de ejecución.</p>
+<p>No obstante, al segmentar la muestra en tres clústeres, se identifican perfiles claramente diferenciados con elevada concordancia entre K-Means y el método jerárquico. El segundo clúster agrupa las vueltas de menor ritmo competitivo (tiempo medio de 74,2 s), penalizadas principalmente en los tramos largos de la primera componente. Por el contrario, los clústeres primero y tercero presentan exactamente el mismo tiempo medio de vuelta (72,7 s), pero se separan en la segunda dimensión al alcanzar dicho rendimiento por vías distintas: mientras el tercer grupo destaca por un primer microsector notablemente más rápido (4,99 s frente a 5,19 s), el primero compensa esa diferencia en el segundo microsector (5,49 s frente a 5,70 s).</p>
+<p>En conclusión, el análisis de clústeres demuestra que un mismo nivel de rendimiento global en clasificación puede alcanzarse mediante estrategias de ejecución y compromisos de trazada alternativos entre microsectores consecutivos, reflejando distintas formas de gestionar el límite del monoplaza en un circuito urbano.</p>
+</section>
+</section>
+<section id="regresión-lasso" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="regresión-lasso"><span class="header-section-number">7</span> Regresión LASSO</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>df_model <span class="ot">&lt;-</span> pca_data <span class="sc">|&gt;</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">lap_time =</span> <span class="fu">rowSums</span>(<span class="fu">across</span>(<span class="fu">starts_with</span>(<span class="st">"MS"</span>))))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>X_lasso <span class="ot">&lt;-</span> <span class="fu">scale</span>(<span class="fu">as.matrix</span>(df_model <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">starts_with</span>(<span class="st">"MS"</span>))))</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>y_lasso <span class="ot">&lt;-</span> df_model<span class="sc">$</span>lap_time</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>cv_lasso <span class="ot">&lt;-</span> <span class="fu">cv.glmnet</span>(</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> X_lasso,</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> y_lasso,</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">alpha =</span> <span class="dv">1</span>,</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">standardize =</span> <span class="cn">FALSE</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(cv_lasso)</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a><span class="fu">title</span>(<span class="st">"Validación Cruzada LASSO (MSE vs Lambda)"</span>, <span class="at">line =</span> <span class="fl">2.5</span>)</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/lasso-modelo-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Evolución del error cuadrático medio (MSE) por validación cruzada en función de lambda.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>coef_1se <span class="ot">&lt;-</span> <span class="fu">coef</span>(cv_lasso, <span class="at">s =</span> <span class="st">"lambda.1se"</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>coef_min <span class="ot">&lt;-</span> <span class="fu">coef</span>(cv_lasso, <span class="at">s =</span> <span class="st">"lambda.min"</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>lasso_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Variable =</span> <span class="fu">rownames</span>(coef_1se),</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Coef_1se =</span> <span class="fu">as.numeric</span>(coef_1se),</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Coef_min =</span> <span class="fu">as.numeric</span>(coef_min)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Variable <span class="sc">!=</span> <span class="st">"(Intercept)"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="fu">abs</span>(Coef_1se)))</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>lasso_summary <span class="sc">|&gt;</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">4</span>, <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Microsector"</span>, <span class="st">"Coef. lambda.1se"</span>, <span class="st">"Coef. lambda.min"</span>))</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Microsector</th>
+<th style="text-align: right;">Coef. lambda.1se</th>
+<th style="text-align: right;">Coef. lambda.min</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">MS11</td>
+<td style="text-align: right;">0.2575</td>
+<td style="text-align: right;">0.2575</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS8</td>
+<td style="text-align: right;">0.2537</td>
+<td style="text-align: right;">0.2537</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS5</td>
+<td style="text-align: right;">0.2274</td>
+<td style="text-align: right;">0.2274</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS3</td>
+<td style="text-align: right;">0.2261</td>
+<td style="text-align: right;">0.2261</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS7</td>
+<td style="text-align: right;">0.2245</td>
+<td style="text-align: right;">0.2245</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS6</td>
+<td style="text-align: right;">0.2197</td>
+<td style="text-align: right;">0.2197</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS1</td>
+<td style="text-align: right;">0.2114</td>
+<td style="text-align: right;">0.2114</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS4</td>
+<td style="text-align: right;">0.1888</td>
+<td style="text-align: right;">0.1888</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS10</td>
+<td style="text-align: right;">0.1760</td>
+<td style="text-align: right;">0.1760</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS12</td>
+<td style="text-align: right;">0.1734</td>
+<td style="text-align: right;">0.1734</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS2</td>
+<td style="text-align: right;">0.1646</td>
+<td style="text-align: right;">0.1646</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MS9</td>
+<td style="text-align: right;">0.1633</td>
+<td style="text-align: right;">0.1633</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Con el propósito de evaluar la contribución relativa de cada microsector al tiempo total de vuelta y detectar posibles variables redundantes, se ajustó un modelo de regresión penalizada LASSO mediante validación cruzada de diez pliegues sobre los doce microsectores previamente estandarizados.El gráfico de validación cruzada muestra que el error cuadrático medio (MSE) desciende de forma monotónica a medida que disminuye la penalización <span class="math inline">\(\lambda\)</span>, alcanzando su valor mínimo prácticamente nulo cuando se mantienen las doce variables en el modelo (tanto para lambda.min como para lambda.1se). Este comportamiento responde a la naturaleza aditiva exacta del tiempo de vuelta respecto a los doce segmentos que la componen, confirmando que ningún microsector resulta prescindible sin pérdida de capacidad explicativa sobre el crono final.Al analizar la magnitud de los coeficientes estandarizados retenidos, se observa una clara jerarquía en la aportación a la varianza total de la vuelta. Los microsectores de mayor duración y exigencia sostenida encabezan el ranking de importancia, destacando MS11 (0,257), MS8 (0,254), MS5 (0,227) y MS3 (0,226), seguidos por un bloque intermedio formado por MS7 (0,224), MS6 (0,220) y MS1 (0,211). Por el contrario, los tramos más cortos y técnicos como MS4 (0,189), MS10 (0,176), MS12 (0,173), MS2 (0,165) y MS9 (0,163) presentan pesos estandarizados menores debido a su menor dispersión absoluta en segundos.En conjunto, la regresión LASSO complementa los hallazgos del análisis exploratorio al diferenciar dos dimensiones del rendimiento: mientras que los microsectores cortos y variables (MS4, MS9, MS10) actúan como zonas críticas de discriminación relativa entre pilotos, son los microsectores largos (MS11, MS8, MS5) los que concentran el mayor peso estructural sobre la variabilidad total del tiempo por vuelta.</p>
+</section>
+<section id="modelo-mixto" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="modelo-mixto"><span class="header-section-number">8</span> Modelo mixto</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>micro_mixed <span class="ot">&lt;-</span> micro <span class="sc">|&gt;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(microsector) <span class="sc">|&gt;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">z_time =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(segment_time))) <span class="sc">|&gt;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">driver_name =</span> <span class="fu">factor</span>(driver_name),</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">microsector =</span> <span class="fu">factor</span>(microsector)</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>modelo_mixto <span class="ot">&lt;-</span> <span class="fu">lmer</span>(</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>  z_time <span class="sc">~</span> <span class="dv">1</span> <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">|</span> driver_name) <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">|</span> driver_name<span class="sc">:</span>microsector),</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> micro_mixed,</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">REML =</span> <span class="cn">TRUE</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>vc <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">VarCorr</span>(modelo_mixto))</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>vc<span class="sc">$</span>pct_varianza <span class="ot">&lt;-</span> <span class="fu">round</span>(vc<span class="sc">$</span>vcov <span class="sc">/</span> <span class="fu">sum</span>(vc<span class="sc">$</span>vcov) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>vc[, <span class="fu">c</span>(<span class="st">"grp"</span>, <span class="st">"vcov"</span>, <span class="st">"sdcor"</span>, <span class="st">"pct_varianza"</span>)] <span class="sc">|&gt;</span></span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable</span>(</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Componente"</span>, <span class="st">"Varianza"</span>, <span class="st">"Desv. típica"</span>, <span class="st">"% Varianza"</span>)</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Componente</th>
+<th style="text-align: right;">Varianza</th>
+<th style="text-align: right;">Desv. típica</th>
+<th style="text-align: right;">% Varianza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">driver_name:microsector</td>
+<td style="text-align: right;">0.0303</td>
+<td style="text-align: right;">0.1740</td>
+<td style="text-align: right;">3.04</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">driver_name</td>
+<td style="text-align: right;">0.0218</td>
+<td style="text-align: right;">0.1477</td>
+<td style="text-align: right;">2.19</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Residual</td>
+<td style="text-align: right;">0.9441</td>
+<td style="text-align: right;">0.9716</td>
+<td style="text-align: right;">94.77</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Ver código R</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>ranef_pilotos <span class="ot">&lt;-</span> <span class="fu">ranef</span>(modelo_mixto)<span class="sc">$</span>driver_name <span class="sc">|&gt;</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rownames_to_column</span>(<span class="st">"driver_name"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">efecto_piloto =</span> <span class="st">`</span><span class="at">(Intercept)</span><span class="st">`</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(efecto_piloto)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(ranef_pilotos, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">reorder</span>(driver_name, <span class="sc">-</span>efecto_piloto), <span class="at">y =</span> efecto_piloto, <span class="at">fill =</span> efecto_piloto <span class="sc">&lt;</span> <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"TRUE"</span> <span class="ot">=</span> <span class="st">"steelblue"</span>, <span class="st">"FALSE"</span> <span class="ot">=</span> <span class="st">"firebrick"</span>)) <span class="sc">+</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">""</span>,</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Efecto piloto (Z-score)"</span>,</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Rendimiento medio ajustado por piloto (BLUPs)"</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="ProyectoF1_Quarto_files/figure-html/blups-pilotos-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Efecto aleatorio por piloto (BLUP) en el modelo mixto. Valores negativos indican mayor rapidez relativa respecto a la media.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Con el objetivo de descomponer la variabilidad del rendimiento y aislar el efecto propio del piloto frente a su especialización en zonas concretas del trazado, se estimó un modelo lineal mixto mediante máxima verosimilitud restringida (REML) sobre los 1.680 registros de microsector estandarizados (Z-score). El modelo incorpora efectos aleatorios cruzados para el piloto y para la interacción entre piloto y microsector.</p>
+<p>La descomposición de la varianza revela que la mayor parte de la dispersión observada corresponde al componente residual entre vueltas de un mismo piloto dentro de un mismo microsector (94,77 % de la varianza total), lo cual refleja el peso dominante de la evolución de la pista, el estado de los neumáticos y el tráfico propio de las distintas rondas de clasificación (Q1, Q2 y Q3). No obstante, los efectos estructurales asociados al binomio piloto-monoplaza resultan claramente identificables: la interacción específica entre piloto y microsector explica el 3,04 % de la varianza total (DE = 0,174), superando incluso al efecto principal transversal del piloto a lo largo de todo el circuito, que representa el 2,19 % (DE = 0,148).</p>
+<p>Este resultado confirma desde una perspectiva inferencial lo observado en el análisis multivariante: las diferencias competitivas en Mónaco no se deben únicamente a un ritmo homogéneo superior en toda la vuelta, sino en mayor medida a ventajas específicas localizadas en determinados microsectores según las características aerodinámicas y mecánicas de cada monoplaza. Asimismo, la extracción de los efectos aleatorios individuales (BLUPs) permite establecer una clasificación limpia del rendimiento medio ajustado por tramo, liderada por Verstappen (-0,219), Alonso (-0,179) y Leclerc (-0,155), quienes presentan los tiempos estandarizados más competitivos de toda la parrilla, frente a Sargeant (+0,216) y Zhou (+0,148) en el extremo opuesto.</p>
+</section>
+<section id="conclusiones" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="conclusiones"><span class="header-section-number">9</span> Conclusiones</h2>
+<p>El estudio estadístico de la sesión de clasificación del Gran Premio de Mónaco 2023 permite concluir que el rendimiento por vuelta en un circuito urbano de alta exigencia técnica responde a una estructura multidimensional en la que coexisten dos mecanismos complementarios. Por un lado, los microsectores de mayor duración (MS5, MS8 y MS11) sostienen el grueso del tiempo total y explican la mayor proporción de la varianza global del crono en la regresión LASSO, manteniendo una elevada estabilidad relativa. Por otro lado, los microsectores cortos y técnicos (MS4, MS9 y MS10) concentran la mayor variabilidad relativa y actúan como factores determinantes para diferenciar estilos de conducción y comprometer el límite del monoplaza.</p>
+<p>Asimismo, la combinación de técnicas no supervisadas (PCA y clustering) y modelización jerárquica demuestra que un mismo nivel de competitividad puede alcanzarse mediante compromisos distintos entre sectores consecutivos, y que la ventaja específica de cada piloto en tramos concretos del trazado posee mayor peso explicativo que su efecto medio uniforme a lo largo del circuito.</p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Código desplazable","output":"Salida desplazable"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
