@@ -5,13 +5,13 @@ library(factoextra)
 # =========================
 # Cargar datos
 # =========================
-micro <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/microsector_times.csv")
+micro <- read.csv("../data/microsector_times.csv")
 
-sector <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/sector_times.csv")
+sector <- read.csv("../data/sector_times.csv")
 
-laps <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/lap_times_reconstructed.csv")
+laps <- read.csv("../data/lap_times_reconstructed.csv")
 
-drivers <- read.csv("C:/Users/UNI/Desktop/Master/GitHub/ProyectoF1/data/drivers.csv")
+drivers <- read.csv("../data/drivers.csv")
 
 # =========================
 # Mejor vuelta real
