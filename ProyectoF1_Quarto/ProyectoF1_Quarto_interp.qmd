@@ -78,7 +78,7 @@ Para poder comparar las distintas zonas del trazado con mayor resolución que lo
 
 La telemetría de OpenF1 no es continua: hay una muestra cada 0,26 s de media. Si el paso por cada marcador se asigna a la muestra más cercana, el error resultante es del mismo orden que las diferencias entre pilotos. Por ello, el instante de paso se estima mediante interpolación lineal entre las dos muestras que rodean al marcador, suponiendo velocidad constante en ese intervalo.
 
-Para validar el procedimiento, los sectores reconstruidos se comparan con los tiempos oficiales:
+Para validar la interpolación, los sectores obtenidos con ella se comparan con los tiempos oficiales:
 
 ```{r}
 #| label: validacion-sectores
@@ -95,7 +95,7 @@ oficial_sector <- oficial |>
 
 sector |>
   left_join(oficial_sector, by = c("driver_number", "lap_number", "sector")) |>
-  mutate(error = sector_time - tiempo_oficial) |>
+  mutate(error = sector_time_sin_ajuste - tiempo_oficial) |>
   group_by(sector) |>
   summarise(
     error_medio = mean(error),
@@ -110,6 +110,8 @@ sector |>
 ```
 
 La desviación típica del error es de unos 0,07 s por sector, frente a los 0,19 s que se obtienen con la muestra más cercana. El error no desaparece, pero queda claramente por debajo de la variabilidad de los tiempos oficiales (0,29–0,39 s).
+
+Aun así, ese error bastaría para alterar el orden de pilotos separados por pocas centésimas. Por ello, los microsectores se ajustan después para que sumen exactamente el tiempo oficial de su sector: cada uno se multiplica por el cociente entre el sector oficial y el interpolado. La corrección máxima es del 1,4 %. De este modo, los tiempos de sector y de vuelta empleados en el resto del análisis coinciden con los oficiales.
 
 ## Análisis descriptivo
 ### Distribución de tiempos por microsector
@@ -193,9 +195,9 @@ ggplot(micro_mean, aes(x = factor(microsector), y = avg_speed)) +
   )
 ```
 
-Los microsectores 4, 10 y 9 muestran la mayor variabilidad relativa, con coeficientes de variación del 3,8 %, 3,6 % y 2,9 %, aunque el 9 queda muy próximo al 3 y al 7 (2,8 % ambos). Los más largos del circuito (5, 8 y 11) se sitúan por debajo del 2 %, al igual que los microsectores 2, 6 y 12.
+Los microsectores 10 y 4 muestran la mayor variabilidad relativa, con coeficientes de variación del 3,7 % y 3,6 %. Les siguen el 7, el 9 y el 3, con valores muy similares entre sí (2,7–2,8 %). Los más largos del circuito (5, 8 y 11) se sitúan por debajo del 2 %, al igual que los microsectores 2, 6 y 12.
 
-En segundos el orden es distinto: los microsectores 8, 11, 5 y 3 presentan las mayores desviaciones típicas (entre 0,17 y 0,20 s), mientras que en el 4 y el 10 no llegan a 0,10 s. Los tramos cortos varían más en proporción a su duración, pero las mayores diferencias de tiempo se producen en los largos.
+En segundos el orden es distinto: los microsectores 11, 8, 5 y 3 presentan las mayores desviaciones típicas (entre 0,16 y 0,20 s), mientras que en el 4 y el 10 no llegan a 0,10 s. Los tramos cortos varían más en proporción a su duración, pero las mayores diferencias de tiempo se producen en los largos.
 
 ### Mapa de calor estandarizado por piloto y microsector
 
@@ -245,15 +247,15 @@ cor_matrix <- cor(micro_wide |> select(-driver_number, -lap_number))
 corrplot::corrplot(cor_matrix, method = "color", tl.col = "black")
 ```
 
-La mayoría de las correlaciones son positivas: una vuelta rápida en un microsector tiende a serlo también en otros. Las más altas se dan entre los microsectores 1, 3, 5, 8 y 11, con valores entre 0,49 y 0,73. Los microsectores 2 y 12, en cambio, se relacionan poco con el resto.
+La mayoría de las correlaciones son positivas: una vuelta rápida en un microsector tiende a serlo también en otros. Las más altas se dan entre los microsectores 1, 3, 5, 8 y 11, con valores entre 0,53 y 0,74. Los microsectores 2 y 12, en cambio, se relacionan poco con el resto.
 
-La excepción más clara es la correlación negativa entre los microsectores 7 y 8 (−0,39). Al ser consecutivos, puede reflejar un compromiso de trazada o frenada, pero también un error residual en la frontera que los separa, ya que el tiempo que se resta a uno se suma al otro. Con estos datos no es posible distinguir ambas explicaciones.
+La excepción más clara es la correlación negativa entre los microsectores 7 y 8 (−0,38). Al ser consecutivos, puede reflejar un compromiso de trazada o frenada, pero también un error residual en la frontera que los separa, ya que el tiempo que se resta a uno se suma al otro. Con estos datos no es posible distinguir ambas explicaciones.
 
 La existencia de un bloque de variables correlacionadas justifica la aplicación del Análisis de Componentes Principales (PCA).
 
 ## Vuelta ideal
 
-Se calcularon dos definiciones de vuelta ideal para cada piloto: por sectores (suma de sus tres mejores sectores) y por microsectores (suma de sus doce mejores microsectores). La primera utiliza los tiempos oficiales. La segunda, al no existir microsectores oficiales, se compara con la mejor vuelta reconstruida, de modo que ambos términos proceden de la misma medición. La diferencia entre la mejor vuelta y la ideal es el potencial oculto (potential_sector y potential_micro).
+Se calcularon dos definiciones de vuelta ideal para cada piloto: por sectores (suma de sus tres mejores sectores) y por microsectores (suma de sus doce mejores microsectores). La primera utiliza los tiempos oficiales y la segunda, los microsectores ajustados a ellos. La diferencia entre la mejor vuelta y la ideal es el potencial oculto (potential_sector y potential_micro).
 
 ```{r}
 #| label: vuelta-ideal
@@ -267,10 +269,6 @@ ideal_sector <- oficial |>
     .groups = "drop"
   )
 
-best_recon <- laps |>
-  group_by(driver_number) |>
-  summarise(best_recon = min(lap_time), .groups = "drop")
-
 ideal_micro <- micro |>
   group_by(driver_number, microsector) |>
   summarise(best_micro = min(segment_time), .groups = "drop") |>
@@ -278,26 +276,25 @@ ideal_micro <- micro |>
   summarise(ideal_micro = sum(best_micro), .groups = "drop")
 
 potential <- ideal_sector |>
-  left_join(best_recon, by = "driver_number") |>
   left_join(ideal_micro, by = "driver_number") |>
   left_join(driver_info, by = "driver_number") |>
   mutate(
     potential_sector = best_lap - ideal_sector,
-    potential_micro = best_recon - ideal_micro
+    potential_micro = best_lap - ideal_micro
   ) |>
   arrange(best_lap)
 
 potential |>
   select(
     driver_name, driver_team, n_vueltas, best_lap, ideal_sector,
-    potential_sector, best_recon, ideal_micro, potential_micro
+    potential_sector, ideal_micro, potential_micro
   ) |>
   mutate(potential_sector = round(potential_sector, 3) + 0) |>
   kable(
     digits = 3,
     col.names = c(
-      "Piloto", "Escudería", "Vueltas", "Mejor vuelta oficial", "Ideal sector",
-      "Pot. sector", "Mejor vuelta reconstruida", "Ideal micro", "Pot. micro"
+      "Piloto", "Escudería", "Vueltas", "Mejor vuelta", "Ideal sector",
+      "Pot. sector", "Ideal micro", "Pot. micro"
     )
   )
 ```
@@ -324,7 +321,7 @@ ggplot(potential, aes(reorder(driver_name, potential_micro), potential_micro)) +
 
 Por sectores apenas queda margen de mejora: once de los veinte pilotos lograron sus tres mejores sectores en su mejor vuelta, entre ellos Verstappen, Alonso y Leclerc. El mayor potencial corresponde a Zhou (0,184 s), Piastri (0,164 s) y Stroll (0,129 s).
 
-Por microsectores el potencial aumenta hasta 1,21 s en el caso de Verstappen y 1,17 s en el de Stroll. Estos valores son un límite teórico optimista por tres motivos: combinan tramos que quizá no sean compatibles en una misma vuelta, acumulan el error de medición de doce mínimos y tienden a crecer con el número de vueltas del piloto. Este último efecto explica los valores bajos de Hülkenberg (dos vueltas) y el valor nulo de Pérez (una sola vuelta), que no significan que completaran una vuelta perfecta.
+Por microsectores el potencial aumenta hasta 1,19 s en el caso de Stroll y 1,15 s en el de Verstappen. Estos valores son un límite teórico optimista por tres motivos: combinan tramos que quizá no sean compatibles en una misma vuelta, acumulan el error de medición de doce mínimos y tienden a crecer con el número de vueltas del piloto. Este último efecto explica los valores bajos de Hülkenberg (dos vueltas) y el valor nulo de Pérez (una sola vuelta), que no significan que completaran una vuelta perfecta.
 
 ## PCA y clustering
 ### Análisis de Componentes Principales (PCA)
@@ -363,11 +360,11 @@ fviz_pca_var(
 
 Con el objetivo de reducir la dimensionalidad de los doce microsectores y detectar patrones latentes de rendimiento en la sesión de clasificación, se aplicó un Análisis de Componentes Principales (PCA) sobre las variables estandarizadas correspondientes a las 140 vueltas competitivas registradas.
 
-La primera componente explica el 36,7 % de la varianza y la segunda, el 12,4 %. Las seis primeras acumulan el 80,9 %.
+La primera componente explica el 37,3 % de la varianza y la segunda, el 12,1 %. Las seis primeras acumulan el 81,7 %.
 
-La primera componente representa el ritmo general de la vuelta. Todas sus cargas tienen el mismo signo y su correlación con el tiempo total es de 0,99 en valor absoluto. Los microsectores que más contribuyen son el 3, el 1, el 5, el 11 y el 8, con cargas entre 0,34 y 0,40, mientras que el 2 prácticamente no interviene (0,02).
+La primera componente representa el ritmo general de la vuelta. Todas sus cargas relevantes tienen el mismo signo y su correlación con el tiempo total es de 0,99 en valor absoluto. Los microsectores que más contribuyen son el 3, el 1, el 5, el 11 y el 8, con cargas entre 0,34 y 0,40, mientras que el 2 prácticamente no interviene (0,03 en valor absoluto).
 
-La segunda componente contrapone el microsector 7 (0,72) al 8 (−0,46), en línea con la correlación negativa observada entre ambos, y recoge también parte del 12 (0,41). La tercera está dominada por el microsector 2 (0,73). El signo de cada componente es arbitrario; lo relevante es la oposición entre cargas.
+La segunda componente contrapone el microsector 7 (0,74) al 8 (−0,45), en línea con la correlación negativa observada entre ambos, y recoge también parte del 12 (0,39). En la tercera destaca el microsector 9 (0,62) y en la cuarta, el 2 (0,74). El signo de cada componente es arbitrario; lo relevante es la oposición entre cargas.
 
 En conjunto, existe un factor común de rapidez que domina la sesión, acompañado de variaciones locales que ese factor no recoge.
 
@@ -458,11 +455,11 @@ pca_data |>
 
 A partir de las puntuaciones factoriales de las seis primeras componentes principales (PC1–PC6), se aplicaron técnicas de aprendizaje no supervisado mediante los algoritmos K-Means y clustering jerárquico con el método de Ward, con el propósito de identificar tipologías o estilos de vuelta diferenciados.
 
-La anchura media de silueta es máxima con dos grupos (0,24), por lo que se adopta k = 2. Aun así es un valor bajo: las vueltas forman un continuo de rendimiento y los grupos no están claramente separados.
+La anchura media de silueta es máxima con dos grupos (0,26), por lo que se adopta k = 2. Aun así es un valor bajo: las vueltas forman un continuo de rendimiento y los grupos no están claramente separados.
 
-Los dos grupos se distinguen por el ritmo general. El primero reúne 80 vueltas con un tiempo medio de 72,4 s y el segundo, 60 vueltas con una media de 73,9 s. El grupo rápido lo es, en promedio, en los doce microsectores, aunque en el 2 la diferencia es prácticamente nula. No se observan, por tanto, estilos de vuelta alternativos que alcancen el mismo tiempo por vías distintas.
+Los dos grupos se distinguen por el ritmo general. El primero reúne 86 vueltas con un tiempo medio de 72,5 s y el segundo, 54 vueltas con una media de 74,0 s. El grupo rápido lo es, en promedio, en todos los microsectores salvo el 2, donde la diferencia es prácticamente nula. No se observan, por tanto, estilos de vuelta alternativos que alcancen el mismo tiempo por vías distintas.
 
-La pertenencia a cada grupo está muy ligada al momento de la sesión: 45 de las 60 vueltas lentas corresponden a las siete primeras vueltas de cada piloto, mientras que a partir de la vuelta 16 solo aparecen dos. Este resultado es coherente con la mejora de la pista y la eliminación progresiva de los pilotos más lentos, aunque los datos no permiten separar ambos efectos.
+La pertenencia a cada grupo está muy ligada al momento de la sesión: 40 de las 54 vueltas lentas corresponden a las siete primeras vueltas de cada piloto, mientras que a partir de la vuelta 16 solo aparecen dos. Este resultado es coherente con la mejora de la pista y la eliminación progresiva de los pilotos más lentos, aunque los datos no permiten separar ambos efectos.
 
 ## Regresión LASSO
 
@@ -508,7 +505,7 @@ lasso_summary |>
 
 El modelo LASSO se ajustó mediante validación cruzada de diez pliegues sobre los doce microsectores estandarizados. Su resultado debe interpretarse con cuidado: el tiempo de vuelta es exactamente la suma de los doce microsectores, por lo que el ajuste casi perfecto está garantizado y no constituye un hallazgo. Por la misma razón ninguna variable se elimina, y los coeficientes reflejan sobre todo la desviación típica de cada tramo.
 
-Leídos así, indican en qué microsectores se producen las mayores diferencias en segundos. Destacan el 11 (0,19), el 5 (0,18), el 8 (0,17) y el 3 (0,17), mientras que el 2, el 12 y el 9 presentan los valores más bajos (en torno a 0,07).
+Leídos así, indican en qué microsectores se producen las mayores diferencias en segundos. Destacan el 11 (0,20), el 5 (0,18), el 8 (0,17) y el 3 (0,17), mientras que el 12, el 2 y el 9 presentan los valores más bajos (en torno a 0,07).
 
 Una medida más directa es el porcentaje de la varianza del tiempo de vuelta que aporta cada microsector, calculado a partir de su covarianza con el total:
 
@@ -523,7 +520,7 @@ data.frame(
   kable(digits = 1, col.names = c("Microsector", "% de la varianza de la vuelta"))
 ```
 
-Los microsectores 11, 5, 3 y 8 reúnen en torno al 60 % de la varianza del tiempo de vuelta. El 4, el 9 y el 10, que eran los más variables en proporción a su duración, suman menos del 15 %.
+Los microsectores 11, 5, 8 y 3 reúnen en torno al 60 % de la varianza del tiempo de vuelta. El 4 y el 10, que eran los más variables en proporción a su duración, suman alrededor del 11 %.
 
 ## Modelo mixto
 
@@ -578,23 +575,25 @@ ggplot(ranef_pilotos, aes(x = reorder(driver_name, -efecto_piloto), y = efecto_p
 
 Con el objetivo de descomponer la variabilidad del rendimiento y aislar el efecto propio del piloto frente a su especialización en zonas concretas del trazado, se estimó un modelo lineal mixto mediante máxima verosimilitud restringida (REML) sobre los 1.680 registros de microsector estandarizados (Z-score). El modelo incorpora efectos aleatorios para el piloto y para la interacción entre piloto y microsector. El efecto del piloto incluye también el del monoplaza, ya que con estos datos no es posible separarlos.
 
-El piloto explica el 8,5 % de la varianza y la interacción entre piloto y microsector, el 11,2 %. El 80,3 % restante corresponde a diferencias entre vueltas de un mismo piloto en un mismo microsector, que pueden deberse a la evolución de la pista, los neumáticos, el tráfico, los errores de pilotaje y el ruido de medición que persiste tras la interpolación.
+El piloto explica el 7,9 % de la varianza y la interacción entre piloto y microsector, el 11,4 %. El 80,7 % restante corresponde a diferencias entre vueltas de un mismo piloto en un mismo microsector, que pueden deberse a la evolución de la pista, los neumáticos, el tráfico, los errores de pilotaje y el ruido de medición que persiste tras la interpolación.
 
-Ambos efectos del binomio piloto-monoplaza son de magnitud similar: existen diferencias de ritmo general y también ventajas localizadas en tramos concretos. En conjunto representan alrededor de una quinta parte de la variabilidad, por lo que las diferencias entre vueltas pesan más que las diferencias entre pilotos.
+Ambos efectos del binomio piloto-monoplaza son apreciables: existen diferencias de ritmo general y también ventajas localizadas en tramos concretos. En conjunto representan alrededor de una quinta parte de la variabilidad, por lo que las diferencias entre vueltas pesan más que las diferencias entre pilotos.
 
-Los efectos individuales (BLUPs) más favorables corresponden a Verstappen (−0,41), Leclerc (−0,35) y Alonso (−0,34), y los más desfavorables, a Sargeant (+0,47), Pérez (+0,34) y Zhou (+0,31). El valor de Pérez se basa en una única vuelta. Además, los pilotos que avanzaron a Q2 y Q3 rodaron más tiempo con la pista en mejores condiciones, lo que favorece su estimación.
+Los efectos individuales (BLUPs) más favorables corresponden a Verstappen (−0,40), Alonso (−0,33) y Leclerc (−0,32), y los más desfavorables, a Sargeant (+0,45), Zhou (+0,32) y Pérez (+0,30). El valor de Pérez se basa en una única vuelta. Además, los pilotos que avanzaron a Q2 y Q3 rodaron más tiempo con la pista en mejores condiciones, lo que favorece su estimación.
+
+Esta ordenación no equivale a la clasificación oficial ni tiene por qué coincidir con ella: los BLUPs resumen el rendimiento medio en todas las vueltas y microsectores, mientras que la clasificación depende de la mejor vuelta en cada ronda.
 
 ## Conclusiones
 
-El rendimiento en la clasificación del Gran Premio de Mónaco 2023 estuvo dominado por un factor general de ritmo. La primera componente del PCA, que explica el 36,7 % de la varianza, coincide casi por completo con el tiempo de vuelta, y el clustering separa vueltas rápidas y lentas en lugar de estilos de conducción distintos.
+El rendimiento en la clasificación del Gran Premio de Mónaco 2023 estuvo dominado por un factor general de ritmo. La primera componente del PCA, que explica el 37,3 % de la varianza, coincide casi por completo con el tiempo de vuelta, y el clustering separa vueltas rápidas y lentas en lugar de estilos de conducción distintos.
 
-La importancia de cada tramo depende de cómo se mida. Los microsectores 4, 10 y 9 son los más variables en proporción a su duración, pero las diferencias en segundos se concentran en el 11, el 5, el 3 y el 8, que aportan en torno al 60 % de la varianza de la vuelta.
+La importancia de cada tramo depende de cómo se mida. Los microsectores 10 y 4 son los más variables en proporción a su duración, pero las diferencias en segundos se concentran en el 11, el 5, el 8 y el 3, que aportan en torno al 60 % de la varianza de la vuelta.
 
-El binomio piloto-monoplaza explica cerca de una quinta parte de la variabilidad de los microsectores, repartida entre un efecto general (8,5 %) y ventajas en tramos concretos (11,2 %). Verstappen, Leclerc y Alonso presentan el mejor rendimiento medio. Por sectores, la mayoría de los pilotos apenas dejó margen de mejora en su mejor vuelta.
+El binomio piloto-monoplaza explica cerca de una quinta parte de la variabilidad de los microsectores, repartida entre un efecto general (7,9 %) y ventajas en tramos concretos (11,4 %). Verstappen, Alonso y Leclerc presentan el mejor rendimiento medio. Por sectores, la mayoría de los pilotos apenas dejó margen de mejora en su mejor vuelta.
 
 ### Limitaciones
 
-- **Resolución de la telemetría:** la interpolación reduce el error a unos 0,07 s por sector, pero no lo elimina. Afecta más a los microsectores cortos, para los que no existe una referencia oficial.
+- **Resolución de la telemetría:** los tiempos de sector y vuelta coinciden con los oficiales, pero el reparto entre los microsectores de un mismo sector es una estimación. El error pesa más en los microsectores cortos, para los que no existe una referencia oficial.
 - **Número de vueltas desigual:** los pilotos aportan entre una y diez vueltas, lo que condiciona las comparaciones individuales y la vuelta ideal.
 - **Evolución de la pista:** no se ha modelizado el momento de la sesión, que influye en los tiempos y favorece a quienes avanzaron de ronda.
 - **Piloto y monoplaza:** los datos no permiten separar ambos efectos.

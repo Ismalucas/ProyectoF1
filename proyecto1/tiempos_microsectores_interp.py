@@ -5,6 +5,11 @@ En lugar de asignar cada marcador a la muestra de telemetría más cercana
 (hay una cada ~0,26 s), se estima el instante en que el coche pasa por el
 marcador entre dos muestras consecutivas.
 
+Después, los microsectores se escalan para que sumen exactamente el tiempo
+oficial de cada sector. Así los tiempos de vuelta, y por tanto el orden de los
+pilotos, coinciden con los oficiales. Las columnas date_start y date_end
+conservan los instantes interpolados, sin ajustar.
+
 Ejecutar desde la raíz del proyecto:
     python proyecto1/tiempos_microsectores_interp.py
 
@@ -105,7 +110,7 @@ for vuelta in laps_of.sort_values(["driver_number", "lap_number"]).itertuples():
             "lap_number": vuelta.lap_number,
             "sector": sector,
             "microsector": i + 1,
-            "segment_time": round(t1 - t0, 3),
+            "segment_time": t1 - t0,
             "avg_speed": dentro["speed"].mean(),
             "date_start": pd.Timestamp(t0, unit="s", tz="UTC").round("ms"),
             "date_end": pd.Timestamp(t1, unit="s", tz="UTC").round("ms"),
@@ -116,6 +121,20 @@ for vuelta in laps_of.sort_values(["driver_number", "lap_number"]).itertuples():
             sector += 1
 
 micro = pd.DataFrame(rows)
+
+# Ajuste: cada microsector se multiplica por (sector oficial / sector interpolado)
+claves = ["driver_number", "lap_number"]
+oficial = laps_of.melt(
+    id_vars=claves,
+    value_vars=[f"duration_sector_{s}" for s in (1, 2, 3)],
+    var_name="sector",
+    value_name="oficial",
+)
+oficial["sector"] = oficial["sector"].str[-1].astype(int)
+ref = micro[claves + ["sector"]].merge(oficial, on=claves + ["sector"], how="left")
+sin_ajuste = micro.groupby(claves + ["sector"])["segment_time"].transform("sum")
+factor = ref["oficial"] / sin_ajuste
+micro["segment_time"] = (micro["segment_time"] * factor).round(6)
 
 
 def agregar(claves, nombre):
@@ -130,17 +149,26 @@ def agregar(claves, nombre):
 sectores = agregar(["driver_number", "lap_number", "sector"], "sector_time")
 vueltas = agregar(["driver_number", "lap_number"], "lap_time")
 
+# Sector interpolado antes del ajuste, para poder validar la medición
+sectores["sector_time_sin_ajuste"] = (
+    sin_ajuste.groupby([micro[c] for c in claves + ["sector"]]).first().round(3).values
+)
+
 micro.to_csv("data/microsector_times_interp.csv", index=False)
 sectores.to_csv("data/sector_times_interp.csv", index=False)
 vueltas.to_csv("data/lap_times_reconstructed_interp.csv", index=False)
 
-# Validación frente a los tiempos oficiales
-claves = ["driver_number", "lap_number"]
+# Validación: error de la interpolación frente a los sectores oficiales
 of = laps_of.set_index(claves)
-sec = sectores.pivot(index=claves, columns="sector", values="sector_time")
+sec = sectores.pivot(index=claves, columns="sector", values="sector_time_sin_ajuste")
 print(f"{len(vueltas)} vueltas, {len(micro)} microsectores")
 for s in (1, 2, 3):
     err = sec[s] - of[f"duration_sector_{s}"]
-    print(f"Sector {s}: error medio {err.mean():+.3f} s, desviación {err.std():.3f} s")
-err = vueltas.set_index(claves)["lap_time"] - of["lap_duration"]
-print(f"Vuelta:   error medio {err.mean():+.3f} s, desviación {err.std():.3f} s")
+    print(f"Sector {s} sin ajustar: error medio {err.mean():+.3f} s, desviación {err.std():.3f} s")
+print(f"Factor de ajuste: de {factor.min():.4f} a {factor.max():.4f}")
+
+# Comprobación: tras el ajuste, las vueltas deben coincidir con las oficiales
+dif = (vueltas.set_index(claves)["lap_time"] - of["lap_duration"]).abs().max()
+if dif > 0.0015:
+    raise ValueError(f"Las vueltas no coinciden con las oficiales (diferencia {dif:.4f} s)")
+print(f"Diferencia máxima con la vuelta oficial: {dif:.4f} s")
